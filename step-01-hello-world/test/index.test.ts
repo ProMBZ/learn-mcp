@@ -13,8 +13,8 @@ async function connectTestClient(): Promise<Client> {
   const transport = new StreamableHTTPClientTransport(
     new URL("http://localhost/mcp"),
     {
-      // Route real MCP client requests through the deployed Worker entrypoint
-      // running in Miniflare. This exercises the actual /mcp route.
+      // Route MCP client requests through the Worker entrypoint in the local
+      // workerd test runtime. This exercises the actual /mcp route.
       fetch: (input, init) => exports.default.fetch(input, init),
     },
   );
