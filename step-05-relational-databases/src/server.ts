@@ -1,4 +1,5 @@
-import { McpServer, getMcpAuthContext } from "@modelcontextprotocol/server";
+import { McpServer } from "@modelcontextprotocol/server";
+import { getMcpAuthContext } from "agents/mcp/server";
 import { z } from "zod";
 import { withDatabase } from "./db";
 import { BUSINESS_QUESTIONS, businessQuestionSql } from "./queries";
