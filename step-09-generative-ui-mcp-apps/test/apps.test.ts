@@ -14,11 +14,7 @@ type TestConnection = {
 const connections: TestConnection[] = [];
 
 async function connectClient(): Promise<Client> {
-  const handler = createMcpHandler(createServer, {
-    route: "/mcp",
-    legacy: "reject",
-  });
-
+  const handler = createMcpHandler(createServer, { legacy: "reject" });
   const client = new Client(
     {
       name: "gearstock-mcp-apps-test",
@@ -30,9 +26,9 @@ async function connectClient(): Promise<Client> {
   );
 
   const transport = new StreamableHTTPClientTransport(
-    new URL("http://localhost/mcp"),
+    new URL("http://test.local/mcp"),
     {
-      fetch: (input, init) => handler.fetch(new Request(input, init)),
+      fetch: (url, init) => handler.fetch(new Request(url, init)),
     },
   );
 
