@@ -89,7 +89,7 @@ async function handleMcp(request:Request,env:Env,ctx:ExecutionContext,auth:Retur
   const tier=tierRow?.tier==="enterprise"?"enterprise":"shared";
   const role=member.role==="owner"||member.role==="admin"?member.role:"member";
   const props:TenantContext={userId,orgId,role,tier,requestId:incoming.headers.get("cf-ray")??crypto.randomUUID()};
-  const mcp=createMcpHandler(()=>createServer(props),{route:"/mcp",legacy:"reject",authContext:{props}});
+  const mcp=createMcpHandler(()=>createServer(props),{route:"/mcp",legacy:"reject",authContext:{props:{...props}}});
   return mcp(incoming,env,ctx);
  },{
   resource:env.MCP_RESOURCE,
@@ -118,7 +118,7 @@ export default {
   if(url.pathname==="/mcp")return new Response("MCP endpoint accepts POST only.",{status:405});
   return new Response("Not found",{status:404});
  },
- async queue(batch:MessageBatch<OrderImportMessage|EventDispatchMessage>,env:Env):Promise<void>{
+ async queue(batch:MessageBatch<unknown>,env:Env):Promise<void>{
   if(batch.queue==="learn-mcp-step-16-events-dlq"){
    await consumeEventDeadLetterBatch(batch as MessageBatch<EventDispatchMessage>,env);
    return;

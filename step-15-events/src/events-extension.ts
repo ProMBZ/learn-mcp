@@ -185,7 +185,7 @@ export function registerEventsExtension(server: McpServer): void {
       }),
     },
     async () => ({
-      resultType: "complete",
+      resultType: "complete" as const,
       events: descriptors,
     }),
   );
@@ -221,7 +221,7 @@ export function registerEventsExtension(server: McpServer): void {
       }
       if (parsed === null) {
         return {
-          resultType: "complete",
+          resultType: "complete" as const,
           events: [],
           cursor: String(latest),
           truncated: false,
@@ -262,7 +262,7 @@ export function registerEventsExtension(server: McpServer): void {
         ? String(rows[rows.length - 1].event_no)
         : String(latest);
       return {
-        resultType: "complete",
+        resultType: "complete" as const,
         events,
         cursor: responseCursor,
         truncated: floor.truncated,
@@ -354,7 +354,7 @@ export function registerEventsExtension(server: McpServer): void {
         truncated: boolean;
       };
       return {
-        resultType: "complete",
+        resultType: "complete" as const,
         id: stored.id,
         refreshBefore: stored.refreshBefore,
         cursor: stored.cursor,
@@ -395,7 +395,7 @@ export function registerEventsExtension(server: McpServer): void {
       if (!response.ok) {
         throw new ProtocolError(-32603, "Could not remove the webhook subscription.");
       }
-      return { resultType: "complete" };
+      return { resultType: "complete" as const };
     },
   );
 }

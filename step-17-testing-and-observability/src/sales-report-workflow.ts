@@ -240,12 +240,13 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<
 
         let confirmed = false;
         for (let attempt = 0; attempt < PERIOD_CONFIRMATION_ATTEMPTS; attempt += 1) {
-          let confirmation: WorkflowEvent<ReportPeriodConfirmationPayload>;
+          let confirmationPayload: ReportPeriodConfirmationPayload | undefined;
           try {
-            confirmation = await step.waitForEvent<ReportPeriodConfirmationPayload>(
+            const confirmation = await step.waitForEvent<ReportPeriodConfirmationPayload>(
               "wait-for-long-period-confirmation-" + attempt,
               { type: PERIOD_CONFIRMATION_EVENT, timeout: "5 minutes" },
             );
+            confirmationPayload = confirmation.payload;
           } catch {
             const memberCheck = await step.do(
               "recheck-starter-during-long-period-confirmation-" + attempt,
@@ -263,7 +264,7 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<
             continue;
           }
 
-          const answer = confirmation?.payload;
+          const answer = confirmationPayload;
           if (
             !answer ||
             answer.orgId !== params.tenant.orgId ||
@@ -354,12 +355,13 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<
         return { status: "awaiting_approval" };
       });
 
-      let approval: WorkflowEvent<ReportApprovalPayload>;
+      let approvalPayload: ReportApprovalPayload | undefined;
       try {
-        approval = await step.waitForEvent<ReportApprovalPayload>(
+        const approval = await step.waitForEvent<ReportApprovalPayload>(
           "wait-for-report-approval",
           { type: APPROVAL_EVENT, timeout: "24 hours" },
         );
+        approvalPayload = approval.payload;
       } catch {
         return await step.do("expire-report-after-approval-timeout", async () => {
           await setRunState(
@@ -377,7 +379,7 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<
         });
       }
 
-      const approvalPayload = approval?.payload;
+      
       if (
         !approvalPayload?.approved ||
         approvalPayload.orgId !== params.tenant.orgId ||

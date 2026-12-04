@@ -113,7 +113,7 @@ export default {
   if(url.pathname==="/mcp")return new Response("MCP endpoint accepts POST only.",{status:405});
   return new Response("Not found",{status:404});
  },
- async queue(batch:MessageBatch<OrderImportMessage|EventDispatchMessage>,env:Env):Promise<void>{
+ async queue(batch:MessageBatch<unknown>,env:Env):Promise<void>{
   if(batch.queue==="learn-mcp-step-15-events-dlq"){
    await consumeEventDeadLetterBatch(batch as MessageBatch<EventDispatchMessage>,env);
    return;

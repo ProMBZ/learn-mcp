@@ -21,7 +21,6 @@ export interface EventDispatchMessage {
 export type BusinessEventName = "order.created" | "sales.threshold_reached";
 
 export interface BusinessEvent {
-  eventNo: string;
   eventId: string;
   name: BusinessEventName;
   timestamp: string;

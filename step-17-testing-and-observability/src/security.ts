@@ -54,7 +54,7 @@ async function storeAudit(input:{tenant:TenantContext;toolName:string;durationMs
 }
 export function createActionSecurity(tenant:TenantContext):ActionSecurityService {
  const codec=createRequestStateCodec<ConfirmationState>({
-  key:env.REQUEST_STATE_HMAC_SECRET,ttlSeconds:300,
+  key:(env as typeof env & {REQUEST_STATE_HMAC_SECRET:string}).REQUEST_STATE_HMAC_SECRET,ttlSeconds:300,
   bind:ctx=>[ctx.mcpReq.method,tenant.orgId,tenant.userId,ctx.http?.authInfo?.clientId??""].join("\u0000")
  });
  async function createPending(toolName:string,argsHash:string):Promise<ConfirmationState>{

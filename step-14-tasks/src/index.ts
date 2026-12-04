@@ -111,13 +111,13 @@ export default {
   if(url.pathname==="/mcp")return new Response("MCP endpoint accepts POST only.",{status:405});
   return new Response("Not found",{status:404});
  },
- async queue(batch:MessageBatch<OrderImportMessage>,env:Env):Promise<void>{
+ async queue(batch:MessageBatch<unknown>,env:Env):Promise<void>{
   if(batch.queue==="learn-mcp-step-14-order-imports-dlq"){
-   await consumeOrderImportDeadLetterBatch(batch,env);
+   await consumeOrderImportDeadLetterBatch(batch as MessageBatch<OrderImportMessage>,env);
    return;
   }
   if(batch.queue==="learn-mcp-step-14-order-imports"){
-   await consumeOrderImportBatch(batch,env);
+   await consumeOrderImportBatch(batch as MessageBatch<OrderImportMessage>,env);
    return;
   }
   console.error("Unknown queue delivery", {queue:batch.queue});
