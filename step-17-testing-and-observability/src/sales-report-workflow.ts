@@ -1,3 +1,4 @@
+import { withSpan } from "./observability";
 import {
   WorkflowEntrypoint,
   type WorkflowEvent,
@@ -206,6 +207,12 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<
     event: WorkflowEvent<SalesReportWorkflowParams>,
     step: WorkflowStep,
   ): Promise<SalesReportWorkflowResult> {
+    return withSpan("workflow.sales_report.run", {
+      "workflow.name": "sales_report",
+      "gearstock.company_id": event.payload.tenant.orgId,
+      "gearstock.run_id": event.payload.runId,
+      "gearstock.request_id": event.payload.tenant.requestId,
+    }, async () => {
     const params = event.payload;
     let activeContext: TenantContext | null = null;
 
@@ -522,5 +529,6 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<
       }
       throw error;
     }
+    });
   }
 }

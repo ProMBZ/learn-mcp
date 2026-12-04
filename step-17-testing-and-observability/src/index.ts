@@ -4,6 +4,7 @@ import {createMcpHandler} from "agents/mcp/server";
 import {createAuth} from "./auth";
 import {consentPage,errorPage,organizationPickerPage,signInPage} from "./pages";
 import {createServer} from "./server";
+import {withSpan} from "./observability";
 import {tokenClaimsMatchResource} from "./security-utils";
 export {UserState} from "./user-state";
 export {SalesReportWorkflow} from "./sales-report-workflow";
@@ -119,26 +120,37 @@ export default {
   return new Response("Not found",{status:404});
  },
  async queue(batch:MessageBatch<OrderImportMessage|EventDispatchMessage>,env:Env):Promise<void>{
-  if(batch.queue==="learn-mcp-step-15-events-dlq"){
-   await consumeEventDeadLetterBatch(batch as MessageBatch<EventDispatchMessage>,env);
-   return;
-  }
-  if(batch.queue==="learn-mcp-step-15-events-dispatch"){
-   await consumeEventDispatchBatch(batch as MessageBatch<EventDispatchMessage>,env);
-   return;
-  }
-  if(batch.queue==="learn-mcp-step-15-order-imports-dlq"){
-   await consumeOrderImportDeadLetterBatch(batch as MessageBatch<OrderImportMessage>,env);
-   return;
-  }
-  if(batch.queue==="learn-mcp-step-15-order-imports"){
-   await consumeOrderImportBatch(batch as MessageBatch<OrderImportMessage>,env);
-   return;
-  }
-  console.error("Unknown queue delivery", {queue:batch.queue});
-  for(const message of batch.messages)message.ack();
+  const first=batch.messages[0]?.body;
+  const requestId=first?.tenant?.requestId??"queue:"+batch.queue;
+  return withSpan("queue.consume",{
+   "messaging.destination.name":batch.queue,
+   "messaging.batch.message_count":batch.messages.length,
+   "gearstock.request_id":requestId
+  },async()=>{
+   if(batch.queue==="learn-mcp-step-17-events-dlq"){
+    await consumeEventDeadLetterBatch(batch as MessageBatch<EventDispatchMessage>,env);
+    return;
+   }
+   if(batch.queue==="learn-mcp-step-17-events-dispatch"){
+    await consumeEventDispatchBatch(batch as MessageBatch<EventDispatchMessage>,env);
+    return;
+   }
+   if(batch.queue==="learn-mcp-step-17-order-imports-dlq"){
+    await consumeOrderImportDeadLetterBatch(batch as MessageBatch<OrderImportMessage>,env);
+    return;
+   }
+   if(batch.queue==="learn-mcp-step-17-order-imports"){
+    await consumeOrderImportBatch(batch as MessageBatch<OrderImportMessage>,env);
+    return;
+   }
+   console.error("Unknown queue delivery",{queue:batch.queue});
+   for(const message of batch.messages)message.ack();
+  });
  },
- async scheduled(_event:ScheduledController,env:Env,ctx:ExecutionContext):Promise<void>{
-  ctx.waitUntil(publishPendingEvents(env));
+ async scheduled(event:ScheduledController,env:Env,ctx:ExecutionContext):Promise<void>{
+  ctx.waitUntil(withSpan("cron.publish_event_outbox",{
+   "gearstock.cron":"event_outbox_publisher",
+   "scheduled_time":event.scheduledTime
+  },()=>publishPendingEvents(env)));
  }
 } satisfies ExportedHandler<Env>;

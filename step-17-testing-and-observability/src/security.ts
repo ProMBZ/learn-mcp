@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/server";
 import {z} from "zod";
 import {tenantObjectName} from "./tenant";
+import {withSpan} from "./observability";
 import type {TenantContext} from "./types";
 import {buildAuditRecord,canExecuteWithRole,confirmationStateMatches,getActionPolicy,hashConfirmationArguments,markUntrustedBusinessFields,requiredScopeForTool,type ConfirmationStateLike} from "./security-utils";
 
@@ -35,6 +36,15 @@ function validState(value:unknown):value is ConfirmationState {
 }
 async function storeAudit(input:{tenant:TenantContext;toolName:string;durationMs:number;outcome:"success"|"error"|"input_required"|"thrown";errorType?:string|null}):Promise<void>{
  const audit=buildAuditRecord({orgId:input.tenant.orgId,userId:input.tenant.userId,toolName:input.toolName,durationMs:input.durationMs,outcome:input.outcome,errorType:input.errorType});
+ console.log({
+  event:"gearstock.mcp_tool.completed",
+  tool_name:audit.toolName,
+  user_id:audit.userId,
+  org_id:audit.orgId,
+  duration_ms:audit.durationMs,
+  outcome:audit.outcome,
+  error_type:audit.errorType
+ });
  try{
   await env.AUTH_DB.prepare("INSERT INTO gearstock_tool_audit (audit_id,org_id,user_id,tool_name,occurred_at,duration_ms,outcome,error_type) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)")
    .bind(audit.auditId,audit.orgId,audit.userId,audit.toolName,audit.occurredAt,audit.durationMs,audit.outcome,audit.errorType).run();
@@ -171,7 +181,12 @@ export function installToolSecurity(server:McpServer,tenant:TenantContext,securi
      }
      callbackArgs[0]=actionArgs;
     }
-    const result=await callback(...callbackArgs);
+    const result=await withSpan("mcp.tool",{
+     "mcp.tool.name":name,
+     "gearstock.company_id":tenant.orgId,
+     "enduser.id":tenant.userId,
+     "gearstock.role":tenant.role
+    },()=>callback(...callbackArgs));
     if(typeof result==="object"&&result!==null&&"resultType" in result&&result.resultType==="input_required")outcome="input_required";
     else if(typeof result==="object"&&result!==null&&"isError" in result&&result.isError===true)outcome="error";
     return markUntrustedBusinessFields(result);

@@ -8,6 +8,7 @@ import type {
 } from "./types";
 import { withTenantDatabase } from "./db";
 import { postSignedWebhook } from "./webhook-security";
+import { withSpan } from "./observability";
 import { shouldCountOrderEvent, subscriptionBelongsToCompany } from "./event-contract";
 
 const SYSTEM_USER_ID = "system:company-events";
@@ -393,7 +394,9 @@ export class CompanyEvents extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
-    await this.serial(async () => {
+    await withSpan("durable_object.company_events.alarm", {
+      "durable_object.class": "CompanyEvents",
+    }, async () => this.serial(async () => {
       const orgId = await this.ctx.storage.get<string>("org-id");
       if (!orgId) return;
       const tierRow = await this.env.AUTH_DB.prepare(
@@ -402,7 +405,7 @@ export class CompanyEvents extends DurableObject<Env> {
       const context = contextFor(orgId, toTier(tierRow?.tier), "event-alarm:" + crypto.randomUUID());
       await this.drainThresholdEvents(context);
       await this.processPendingDeliveries();
-    });
+    }));
   }
 
   private async processPendingDeliveries(): Promise<void> {

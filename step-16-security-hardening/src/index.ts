@@ -119,19 +119,19 @@ export default {
   return new Response("Not found",{status:404});
  },
  async queue(batch:MessageBatch<OrderImportMessage|EventDispatchMessage>,env:Env):Promise<void>{
-  if(batch.queue==="learn-mcp-step-15-events-dlq"){
+  if(batch.queue==="learn-mcp-step-16-events-dlq"){
    await consumeEventDeadLetterBatch(batch as MessageBatch<EventDispatchMessage>,env);
    return;
   }
-  if(batch.queue==="learn-mcp-step-15-events-dispatch"){
+  if(batch.queue==="learn-mcp-step-16-events-dispatch"){
    await consumeEventDispatchBatch(batch as MessageBatch<EventDispatchMessage>,env);
    return;
   }
-  if(batch.queue==="learn-mcp-step-15-order-imports-dlq"){
+  if(batch.queue==="learn-mcp-step-16-order-imports-dlq"){
    await consumeOrderImportDeadLetterBatch(batch as MessageBatch<OrderImportMessage>,env);
    return;
   }
-  if(batch.queue==="learn-mcp-step-15-order-imports"){
+  if(batch.queue==="learn-mcp-step-16-order-imports"){
    await consumeOrderImportBatch(batch as MessageBatch<OrderImportMessage>,env);
    return;
   }
