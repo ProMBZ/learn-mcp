@@ -24,5 +24,6 @@ if ! grep -q "Only src/db.ts may import pg or construct a PostgreSQL Client" "$o
   exit 1
 fi
 
+cat "$output"
 rm -f "$fixture"
 printf 'PASS: negative self-test proved the guard rejects a direct pg import in src/.\n'

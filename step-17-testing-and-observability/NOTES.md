@@ -2,7 +2,7 @@
 
 Live MCP URL: NOT DEPLOYED
 
-No Step 17 Worker has been deployed from this commit. Replace this line with the live /mcp URL after creating the isolated Step 17 resources and completing the two-client test.
+No Step 17 Worker has been deployed from this commit. Replace this line with the live /mcp URL after creating isolated Step 17 resources and completing the two-client test.
 
 ## Verification record
 
@@ -18,7 +18,7 @@ No Step 17 Worker has been deployed from this commit. Replace this line with the
 
 ## Required local proof
 
-Run npm run architecture:check and npm run architecture:self-test from this folder. The self-test adds a temporary source file with a forbidden direct pg import, checks that the guard rejects it, then removes the file. Record the output here after running it locally.
+Run npm run architecture:check and npm run architecture:self-test from this folder. The self-test adds a temporary source file with a forbidden direct pg import, checks that the guard rejects it, then removes the file. Record its output here after running it locally.
 
 Run npm run evals:check to validate the 30 synthetic cases. npm run evals requires a short-lived read-only staging token, an Anthropic API key and a current model in local .dev.vars. It calls tools/list only and asks the model to select a read-only tool; it does not execute selected tools.
 
