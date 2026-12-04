@@ -13,17 +13,18 @@ function signedOAuthQuery(url:URL):string{
 async function consent(request:Request,auth:ReturnType<typeof createAuth>):Promise<Response>{
  const query=signedOAuthQuery(new URL(request.url));
  const context=await auth.$context;
- const verified=await verifyOAuthQueryParams(query,context.secret);
- if(!verified)return errorPage("The signed OAuth request is invalid or expired.");
- const clientId=verified.get("client_id");
+ const verified = await verifyOAuthQueryParams(query, context.secret);
+if (!verified) return errorPage("The signed OAuth request is invalid or expired.");
+const verifiedParams = new URLSearchParams(query);
+ const clientId=verifiedParams.get("client_id");
  if(!clientId)return errorPage("The OAuth request has no client identifier.");
  try{
   const client=await auth.api.getOAuthClientPublic({query:{client_id:clientId},headers:request.headers});
-  const redirectUri=verified.get("redirect_uri")??"";
+  const redirectUri=verifiedParams.get("redirect_uri")??"";
   let clientHost=clientId;let redirectHost=redirectUri;
   try{clientHost=new URL(clientId).host;}catch{}
   try{redirectHost=new URL(redirectUri).host||redirectUri;}catch{}
-  return consentPage(client.clientName||"Unverified MCP client",clientHost,redirectHost,verified.get("scope")??"",query);
+  return consentPage(client.clientName||"Unverified MCP client",clientHost,redirectHost,verifiedParams.get("scope")??"",query);
  }catch{return errorPage("The client could not be verified for this authorization request.",403);}
 }
 async function organizationPicker(request:Request,auth:ReturnType<typeof createAuth>):Promise<Response>{
@@ -80,7 +81,7 @@ async function handleMcp(request:Request,env:Env,ctx:ExecutionContext,auth:Retur
   const tier=tierRow?.tier==="enterprise"?"enterprise":"shared";
   const role=member.role==="owner"||member.role==="admin"?member.role:"member";
   const props:TenantContext={userId,orgId,role,tier,requestId:incoming.headers.get("cf-ray")??crypto.randomUUID()};
-  const mcp=createMcpHandler(createServer,{route:"/mcp",legacy:"reject",authContext:{props}});
+  const mcp=createMcpHandler(createServer,{route:"/mcp",legacy:"reject",authContext: { props: { ...props } }});
   return mcp(incoming,env,ctx);
  },{
   resource:env.MCP_RESOURCE,

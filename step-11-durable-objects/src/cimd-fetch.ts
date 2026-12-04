@@ -117,7 +117,7 @@ function parseHttpResponse(bytes: Uint8Array): Response {
     if (colon > 0) headers.append(line.slice(0, colon).trim(), line.slice(colon + 1).trim());
   }
   let body = bytes.slice(end + 4);
-  if ((headers.get("transfer-encoding") ?? "").toLowerCase().includes("chunked")) body = decodeChunked(body);
+  if ((headers.get("transfer-encoding") ?? "").toLowerCase().includes("chunked")) body = new Uint8Array(decodeChunked(body));
   else if (headers.has("content-length")) {
     const length = Number(headers.get("content-length"));
     if (!Number.isSafeInteger(length) || length < 0 || length > MAX_RESPONSE_BYTES) throw new Error("CIMD response has an invalid or oversized Content-Length.");
@@ -137,7 +137,7 @@ async function requestPinnedIp(
   inputHeaders: Headers,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const socket = connect({ hostname: ip, port: 443 }, { secureTransport: "starttls" });
+  const socket = connect({ hostname: ip, port: 443 }, { secureTransport: "starttls", allowHalfOpen: false });
   const abort = () => { void socket.close(); };
   if (signal?.aborted) { await socket.close(); throw new DOMException("Aborted", "AbortError"); }
   signal?.addEventListener("abort", abort, { once: true });

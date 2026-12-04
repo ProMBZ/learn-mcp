@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
 import { Client } from "pg";
+import type { Env as GearStockEnv } from "./types";
 
 export async function withDatabase<T>(operation: (client: Client) => Promise<T>): Promise<T> {
+  const runtimeEnv = env as unknown as GearStockEnv;
   const client = new Client({
-    connectionString: env.NEON_DATABASE_URL,
+    connectionString: runtimeEnv.NEON_DATABASE_URL,
     application_name: "gearstock-step-05",
   });
   client.on("error", (error) => {

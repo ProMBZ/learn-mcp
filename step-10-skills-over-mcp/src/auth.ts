@@ -8,8 +8,7 @@ import type { Env } from "./types";
 import { ORG_CLAIM } from "./types";
 
 export function createAuth(env: Env) {
-  let auth: ReturnType<typeof betterAuth>;
-  auth = betterAuth({
+  const auth = betterAuth({
     appName: "GearStock",
     baseURL: env.AUTH_BASE_URL,
     basePath: "/api/auth",
@@ -70,7 +69,7 @@ export function createAuth(env: Env) {
           },
           consentReferenceId: ({ session }) => {
             if (!session.activeOrganizationId) throw new Error("Choose a GearStock company before authorizing this connector.");
-            return session.activeOrganizationId;
+            return session.activeOrganizationId as string;
           },
         },
         customAccessTokenClaims: ({ referenceId }) => ({ [ORG_CLAIM]: referenceId }),

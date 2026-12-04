@@ -16,14 +16,13 @@ export function deterministicEmbedding(text:string):number[]{
   const slot=(code*31+index*17+(index%7)*113)%EMBEDDING_DIMENSIONS;
   values[slot]+=(code%29+1)/29;
  }
- if(values.every(value=>value===0))values[0]=1;
  return normalize(values);
 }
 
 export async function embedText(text:string):Promise<number[]>{
  const clean=text.trim();
  if(!clean)throw new Error("Embedding input cannot be empty.");
- if(env.EMBEDDING_MODE==="deterministic")return deterministicEmbedding(clean);
+ if(String(env.EMBEDDING_MODE)==="deterministic")return deterministicEmbedding(clean);
  const result=await env.AI.run("@cf/baai/bge-m3",{text:[clean]}) as {data?:number[][]};
  const vector=result.data?.[0];
  if(!Array.isArray(vector)||vector.length!==EMBEDDING_DIMENSIONS){
