@@ -1,0 +1,67 @@
+Live MCP URL: pending deployment
+
+# Step 08: Search by Meaning with pgvector
+
+## Goal
+
+Use bge-m3 embeddings in Workers AI and pgvector in Neon to answer company policy questions with passage-level citations or abstain when evidence is weak.
+
+## Implementation
+
+- Worker: learn-mcp-step-08
+- Embedding model: @cf/baai/bge-m3 through the AI binding
+- Vector dimension: 1,024
+- Vector store: pgvector in the same Neon database and same org_id RLS tables
+- Tools: search_sales_policy, find_products, add_policy_document
+- Retrieval: cosine-distance ranking, top three policy passages and an initial 0.35 similarity threshold
+- Ingestion: admin-only; documents split into bounded passages and embedded before insert
+- Evaluation: 12 cases in test/evals/retrieval.json, run with npm run eval:retrieval
+
+## Setup
+
+1. Apply db/migrations/005_pgvector.sql to both shared and dedicated Neon databases.
+2. Set CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_API_TOKEN and NEON_ADMIN_DATABASE_URL in the ignored .dev.vars file.
+3. Run npm run db:seed:policies to create the two demo companies' policy documents and product description vectors.
+4. Seed your actual company from the demo dataset with npm run db:seed -- <org-id>.
+5. Set TEST_DATABASE_URL to a least-privilege database role that can see the two test tenant datasets through RLS.
+
+## Test-only deterministic vectors
+
+For tests that must not call the hosted model, set EMBEDDING_MODE=deterministic in the local .dev.vars file. The deterministic embedder only checks vector handling and is not a substitute for semantic evaluation. Remove that setting or set EMBEDDING_MODE=workers-ai before live retrieval tests.
+
+## Run
+
+\`\`\`powershell
+npm install
+npm run typecheck
+npm test
+npm run eval:retrieval
+npm run dev
+\`\`\`
+
+## Evaluation rule
+
+The evaluation script uses the real bge-m3 service and the restricted application role. The 0.35 threshold is an initial value, not a proven universal cutoff. Review false positives and false abstentions, adjust the threshold from evidence, and update the 12-case set when policy wording changes.
+
+## Verification status
+
+Implementation committed; not yet installed, typechecked, tested against Neon/Workers AI, deployed or connected to clients.
+
+| Check | Status |
+| --- | --- |
+| pgvector extension and migration applied to both database tiers | Pending |
+| AI binding configured | Pending |
+| Policy fixtures embedded | Pending |
+| Local deterministic embedding tests | Pending |
+| 12-question live retrieval eval | Pending |
+| Cross-tenant retrieval checks | Pending |
+| Claude connection | Pending |
+| ChatGPT connection | Deferred |
+
+## Reflection
+
+Complete after the live retrieval evaluation:
+
+- What I learned:
+- What was hard and how I got past it:
+- What I will learn next on my own:

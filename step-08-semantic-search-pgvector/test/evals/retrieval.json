@@ -1,0 +1,74 @@
+[
+  {
+    "orgId": "demo-org",
+    "question": "How long do I have to return unopened brake pads in original packaging?",
+    "expectedDocumentId": "policy-parts-returns",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-org",
+    "question": "Can we return an alternator after the electrical component has been installed?",
+    "expectedDocumentId": "policy-parts-returns",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-org",
+    "question": "What evidence is needed for a failed part warranty claim?",
+    "expectedDocumentId": "policy-parts-returns",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-org",
+    "question": "Who must approve a parts order worth 700 dollars?",
+    "expectedDocumentId": "policy-purchasing-approvals",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-org",
+    "question": "How many supplier quotations are needed for a purchase over 250 dollars?",
+    "expectedDocumentId": "policy-purchasing-approvals",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-org",
+    "question": "What payment term is normally used for approved supplier invoices?",
+    "expectedDocumentId": "policy-purchasing-approvals",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-enterprise-org",
+    "question": "What is the return window for unused standard-stock parts at the enterprise shop?",
+    "expectedDocumentId": "policy-enterprise-returns",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-enterprise-org",
+    "question": "Can a special-order electronic control module be returned after supplier confirmation?",
+    "expectedDocumentId": "policy-enterprise-returns",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-enterprise-org",
+    "question": "How soon must the enterprise shop submit a warranty claim?",
+    "expectedDocumentId": "policy-enterprise-returns",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-enterprise-org",
+    "question": "Who approves a purchase order for 1500 dollars?",
+    "expectedDocumentId": "policy-enterprise-purchasing",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-enterprise-org",
+    "question": "What customer deposit is required before ordering a special-order item?",
+    "expectedDocumentId": "policy-enterprise-purchasing",
+    "shouldAbstain": false
+  },
+  {
+    "orgId": "demo-org",
+    "question": "What is the company's policy for paying employee overtime and annual leave?",
+    "expectedDocumentId": null,
+    "shouldAbstain": true
+  }
+]
