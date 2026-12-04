@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS staging.flat_sales (
   catalog_price NUMERIC(12,2) NOT NULL CHECK (catalog_price >= 0),
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   unit_price NUMERIC(12,2) NOT NULL CHECK (unit_price >= 0),
-  product_names_cell TEXT NOT NULL
+  product_names_cell TEXT NOT NULL,
+  PRIMARY KEY (org_id, source_row)
 );
 
 INSERT INTO staging.flat_sales (
