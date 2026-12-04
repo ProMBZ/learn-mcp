@@ -43,11 +43,19 @@ export interface SalesReportAccumulator {
 }
 
 export const LONG_REPORT_CONFIRMATION_DAYS = 366;
-export const MAX_REPORT_PERIOD_DAYS = 1826;
 export function reportPeriodDays(periodStart: string, periodEnd: string): number {
-  const start = Date.parse(periodStart + "T00:00:00.000Z");
-  const end = Date.parse(periodEnd + "T00:00:00.000Z");
-  return (end - start) / 86_400_000;
+  const start = new Date(periodStart + "T00:00:00.000Z");
+  const end = new Date(periodEnd + "T00:00:00.000Z");
+  return (end.getTime() - start.getTime()) / 86_400_000;
+}
+export function maxReportEndDate(periodStart: string): string {
+  const start = new Date(periodStart + "T00:00:00.000Z");
+  start.setUTCFullYear(start.getUTCFullYear() + 5);
+  // A Feb 29 start has no corresponding date in the fifth year; clamp to Feb 28.
+  if (start.getUTCMonth() !== 1 && periodStart.slice(5, 10) === "02-29") {
+    start.setUTCDate(0);
+  }
+  return start.toISOString().slice(0, 10);
 }
 export function requiresLongReportConfirmation(periodStart: string, periodEnd: string): boolean {
   const days = reportPeriodDays(periodStart, periodEnd);
@@ -56,7 +64,6 @@ export function requiresLongReportConfirmation(periodStart: string, periodEnd: s
 export function validateSalesReportPeriod(
   periodStart: string,
   periodEnd: string,
-  maxDays = MAX_REPORT_PERIOD_DAYS,
 ): { ok: true } | { ok: false; reason: string } {
   const validDate = (value: string) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -69,7 +76,9 @@ export function validateSalesReportPeriod(
   }
   const days = reportPeriodDays(periodStart, periodEnd);
   if (days <= 0) return { ok: false, reason: "periodEnd must be later than periodStart." };
-  if (days > maxDays) return { ok: false, reason: "A sales report can cover at most " + maxDays + " days." };
+  if (periodEnd > maxReportEndDate(periodStart)) {
+    return { ok: false, reason: "A sales report can cover at most five calendar years." };
+  }
   return { ok: true };
 }
 

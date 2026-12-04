@@ -2,7 +2,9 @@ import { env } from "cloudflare:workers";
 import { McpServer } from "@modelcontextprotocol/server";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { TASK_STATUS_WIDGET_HTML } from "./generated/widgets";
-import { confirmOwnedReportPeriod } from "./report-task-store";
+import { confirmOwnedReportPeriod, getOwnedReportRun } from "./report-task-store";
+import { createTaskHandle, supportsTasksCapability } from "./tasks-extension";
+import type { ServerContext } from "@modelcontextprotocol/server";
 import { getMcpAuthContext } from "agents/mcp/server";
 import { z } from "zod";
 import { withTenantDatabase } from "./db";
@@ -61,7 +63,7 @@ export function registerSalesReportTools(server: McpServer): void {
       },
       _meta: { ui: { resourceUri: TASK_STATUS_URI } },
     },
-    async ({ periodStart, periodEnd }) => {
+    async ({ periodStart, periodEnd }, context: ServerContext) => {
       const user = identity();
       const validation = validateSalesReportPeriod(periodStart, periodEnd);
       if (!validation.ok) {
@@ -110,12 +112,22 @@ export function registerSalesReportTools(server: McpServer): void {
           });
         }
 
+        if (supportsTasksCapability(context)) {
+          const record = await getOwnedReportRun(user, runId);
+          const now = new Date();
+          return createTaskHandle(
+            runId,
+            record?.created_at ?? now,
+            record?.updated_at ?? now,
+          ) as never;
+        }
+
         return {
           content: [
             {
               type: "text",
               text:
-                "Started sales report " +
+                "Started sales report "
                 runId +
                 " for " +
                 periodStart +

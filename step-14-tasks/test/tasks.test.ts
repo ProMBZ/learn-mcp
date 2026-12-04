@@ -21,9 +21,10 @@ describe("MCP Tasks access and lifecycle", () => {
     expect(mapReportStatusToTaskStatus("awaiting_approval")).toBe("working");
     expect(mapReportStatusToTaskStatus("awaiting_confirmation")).toBe("input_required");
     expect(mapReportStatusToTaskStatus("published")).toBe("completed");
+    expect(mapReportStatusToTaskStatus("refused")).toBe("completed");
+    expect(mapReportStatusToTaskStatus("expired")).toBe("completed");
     expect(mapReportStatusToTaskStatus("cancelled")).toBe("cancelled");
     expect(mapReportStatusToTaskStatus("failed")).toBe("failed");
-    expect(mapReportStatusToTaskStatus("refused")).toBe("failed");
   });
   it("only allows cancellation while a task is non-terminal", () => {
     expect(canCancelReportStatus("queued")).toBe(true);

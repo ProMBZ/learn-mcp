@@ -10,7 +10,7 @@ import {tenantKey} from "./tenant";
 import {registerDraftTools,checkWriteQuota} from "./draft-tools";
 import {registerOrderImportTools} from "./order-imports";
 import {registerSalesReportTools} from "./sales-report-tools";
-import {createTasksExtension} from "./tasks-extension";
+import {installTaskHandlers} from "./tasks-extension";
 import {embedText,vectorLiteral} from "./embeddings";
 import {registerTenantSkills} from "./skills";
 import {companySkillPath,renderCompanyPlaybook,updateTenantSkillPreferences} from "./skills";
@@ -60,9 +60,9 @@ function decodeCursor(value:string):z.infer<typeof cursorSchema>{
 export function createServer():McpServer{
  const server=new McpServer({
  name:"gearstock-sales-mcp-step-14",
- version:"1.0.0",
- extensions:[createTasksExtension()]
+ version:"1.0.0"
 });
+installTaskHandlers(server);
  const ordersUri="ui://gearstock/orders.html";
  const salesUri="ui://gearstock/sales-chart.html";
  const formUri="ui://gearstock/order-form.html";

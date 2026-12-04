@@ -37,7 +37,8 @@ export function mapReportStatusToTaskStatus(
   if (status === "awaiting_confirmation") return "input_required";
   if (status === "published") return "completed";
   if (status === "cancelled") return "cancelled";
-  if (["failed", "refused", "expired", "queue_failed"].includes(status)) return "failed";
+  if (status === "failed") return "failed";
+  if (["refused", "expired", "queue_failed"].includes(status)) return "completed";
   return "working";
 }
 export function shouldCancelForMissingStarter(memberExists: boolean): boolean {
