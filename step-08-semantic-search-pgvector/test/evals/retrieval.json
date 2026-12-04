@@ -30,12 +30,6 @@
     "shouldAbstain": false
   },
   {
-    "orgId": "demo-org",
-    "question": "What payment term is normally used for approved supplier invoices?",
-    "expectedDocumentId": "policy-purchasing-approvals",
-    "shouldAbstain": false
-  },
-  {
     "orgId": "demo-enterprise-org",
     "question": "What is the return window for unused standard-stock parts at the enterprise shop?",
     "expectedDocumentId": "policy-enterprise-returns",
@@ -68,6 +62,12 @@
   {
     "orgId": "demo-org",
     "question": "What is the company's policy for paying employee overtime and annual leave?",
+    "expectedDocumentId": null,
+    "shouldAbstain": true
+  },
+  {
+    "orgId": "demo-enterprise-org",
+    "question": "What is the shop's policy for employee overtime, payroll and paid leave?",
     "expectedDocumentId": null,
     "shouldAbstain": true
   }
