@@ -29,3 +29,7 @@ A 100% sampling rate is suitable for a small test environment, not a permanent h
 - https://developers.cloudflare.com/workers/observability/traces/custom-spans/
 - https://developers.cloudflare.com/workers/observability/logs/workers-logs/
 - https://developers.cloudflare.com/workers/observability/traces/
+
+## Local CI test mode
+
+Vitest sets `remoteBindings: false` so CI runs the Worker runtime locally and does not need a Cloudflare API token. Remote-only bindings such as Workers AI must be mocked in offline tests; live model calls belong in the separately controlled retrieval evaluation, not the standard Vitest suite.
