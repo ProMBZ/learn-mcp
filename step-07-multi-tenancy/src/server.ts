@@ -1,11 +1,23 @@
+import {env} from "cloudflare:workers";
 import {McpServer} from "@modelcontextprotocol/server";
 import {getMcpAuthContext} from "agents/mcp/server";
 import {z} from "zod";
 import {withTenantDatabase} from "./db";
-import type {AuthenticatedUser} from "./types";
+import type {TenantContext} from "./types";
+import {tenantKey} from "./tenant";
 
-function identity():AuthenticatedUser{
- const user=getMcpAuthContext()?.props as AuthenticatedUser|undefined;
+function booleanSchema(){return z.boolean();}
+function randomToken():string{
+ const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+ return Array.from(bytes).map((value)=>value.toString(16).padStart(2,"0")).join("");
+}
+async function hashToken(token:string):Promise<string>{
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+ return Array.from(new Uint8Array(digest)).map((value)=>value.toString(16).padStart(2,"0")).join("");
+}
+
+function identity():TenantContext{
+ const user=getMcpAuthContext()?.props as TenantContext|undefined;
  if(!user?.userId||!user.orgId)throw new Error("Missing verified GearStock identity.");
  return user;
 }
@@ -124,6 +136,139 @@ export function createServer():McpServer{
    return {content:[{type:"text",text:"Created order "+order.orderId+" with "+order.itemCount+" line(s)."}],structuredContent:order};
   }catch(error){
    return failure("Order was not created: "+(error instanceof Error?error.message:"database error"),{orderId:"",status:"not_created",itemCount:0});
+  }
+ });
+
+
+
+ server.registerTool("list_my_companies",{
+  title:"List my GearStock companies",
+  description:"List the companies the signed-in user belongs to, with their current role. The active connector token remains bound to one company; reconnect and select another company to switch.",
+  inputSchema:z.object({}),
+  outputSchema:z.object({companies:z.array(z.object({id:z.string(),name:z.string(),slug:z.string(),role:z.string()}))}),
+  annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+ },async()=>{
+  const user=identity();
+  try{
+   const result=await env.AUTH_DB.prepare(
+    'SELECT o.id,o.name,o.slug,m.role FROM organization o JOIN member m ON m."organizationId"=o.id WHERE m."userId"=?1 ORDER BY o.name'
+   ).bind(user.userId).all<{id:string;name:string;slug:string;role:string}>();
+   const companies=result.results??[];
+   return {content:[{type:"text",text:"You belong to "+companies.length+" GearStock company/companies. Reconnect to work in a different company."}],structuredContent:{companies}};
+  }catch(error){
+   return failure("Could not list your companies: "+(error instanceof Error?error.message:"D1 error"),{companies:[]});
+  }
+ });
+
+ server.registerTool("get_company_settings",{
+  title:"Get current company settings",
+  description:"Read the settings for the company selected during OAuth authorization: currency, fiscal year start month and sales threshold.",
+  inputSchema:z.object({}),
+  outputSchema:z.object({settings:z.object({currency:z.string(),fiscalYearStart:z.number(),salesThreshold:z.number()})}),
+  annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+ },async()=>{
+  const user=identity();
+  const key=tenantKey(user,"settings");
+  try{
+   const cached=await env.SETTINGS.get<{currency:string;fiscalYearStart:number;salesThreshold:number}>(key,"json");
+   if(cached)return {content:[{type:"text",text:"Loaded company settings from the tenant-scoped cache."}],structuredContent:{settings:cached}};
+   const settings=await withTenantDatabase(user,async(client)=>{
+    await client.query("INSERT INTO tenant_settings(org_id) VALUES($1) ON CONFLICT(org_id) DO NOTHING",[user.orgId]);
+    const result=await client.query("SELECT currency,fiscal_year_start,sales_threshold FROM tenant_settings WHERE org_id=$1",[user.orgId]);
+    const row=result.rows[0];
+    if(!row)throw new Error("Company settings were not found after initialization.");
+    return {currency:String(row.currency).trim(),fiscalYearStart:Number(row.fiscal_year_start),salesThreshold:Number(row.sales_threshold)};
+   });
+   await env.SETTINGS.put(key,JSON.stringify(settings),{expirationTtl:60});
+   return {content:[{type:"text",text:"Loaded your company's current settings."}],structuredContent:{settings}};
+  }catch(error){
+   return failure("Could not read company settings: "+(error instanceof Error?error.message:"database error"),{settings:{currency:"USD",fiscalYearStart:1,salesThreshold:0}});
+  }
+ });
+
+ server.registerTool("update_company_settings",{
+  title:"Update company settings",
+  description:"Change the selected company's currency, fiscal-year start month or sales threshold. Admin-only. Confirm the requested values with the user before applying them.",
+  inputSchema:z.object({
+   currency:z.string().regex(/^[A-Z]{3}$/),
+   fiscalYearStart:z.number().int().min(1).max(12),
+   salesThreshold:z.number().finite().min(0).max(1000000000)
+  }),
+  outputSchema:z.object({updated:z.boolean(),currency:z.string(),fiscalYearStart:z.number(),salesThreshold:z.number()}),
+  annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}
+ },async(input)=>{
+  const user=identity();
+  if(user.role!=="owner"&&user.role!=="admin")return failure("FORBIDDEN: only company admins can update these settings.",{updated:false,...input});
+  try{
+   await withTenantDatabase(user,async(client)=>{
+    await client.query(
+     "INSERT INTO tenant_settings(org_id,currency,fiscal_year_start,sales_threshold,updated_at) VALUES($1,$2,$3,$4,now()) "+
+     "ON CONFLICT(org_id) DO UPDATE SET currency=EXCLUDED.currency,fiscal_year_start=EXCLUDED.fiscal_year_start,sales_threshold=EXCLUDED.sales_threshold,updated_at=now()",
+     [user.orgId,input.currency,input.fiscalYearStart,input.salesThreshold]
+    );
+   });
+   await env.SETTINGS.delete(tenantKey(user,"settings"));
+   return {content:[{type:"text",text:"Updated company settings and invalidated the tenant-scoped cache."}],structuredContent:{updated:true,...input}};
+  }catch(error){
+   return failure("Could not update company settings: "+(error instanceof Error?error.message:"database error"),{updated:false,...input});
+  }
+ });
+
+ server.registerTool("invite_member",{
+  title:"Invite a teammate to GearStock",
+  description:"Create a single-use seven-day invitation for a verified email address to join the selected company as a member. Admin-only. GearStock does not send email; share the returned invite URL with the person. They must sign in with the same verified email to accept.",
+  inputSchema:z.object({email:z.string().email().max(254)}),
+  outputSchema:z.object({invited:booleanSchema(),email:z.string(),inviteUrl:z.string(),expiresAt:z.string()}),
+  annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}
+ },async({email})=>{
+  const user=identity();
+  if(user.role!=="owner"&&user.role!=="admin")return failure("FORBIDDEN: only company admins can invite members.",{invited:false,email,inviteUrl:"",expiresAt:""});
+  try{
+   const existing=await env.AUTH_DB.prepare(
+    'SELECT m.id FROM member m JOIN "user" u ON u.id=m."userId" WHERE m."organizationId"=?1 AND lower(u.email)=lower(?2) LIMIT 1'
+   ).bind(user.orgId,email).first<{id:string}>();
+   if(existing)return failure("That email already belongs to this company.",{invited:false,email,inviteUrl:"",expiresAt:""});
+   const token=randomToken();
+   const tokenHash=await hashToken(token);
+   const id=crypto.randomUUID();
+   const createdAt=new Date();
+   const expiresAt=new Date(createdAt.getTime()+7*24*60*60*1000);
+   await env.AUTH_DB.prepare(
+    "DELETE FROM gearstock_invitations WHERE org_id=?1 AND lower(email)=lower(?2) AND accepted_at IS NULL"
+   ).bind(user.orgId,email).run();
+   await env.AUTH_DB.prepare(
+    "INSERT INTO gearstock_invitations(id,token_hash,org_id,email,role,invited_by_user_id,created_at,expires_at) VALUES(?1,?2,?3,?4,'member',?5,?6,?7)"
+   ).bind(id,tokenHash,user.orgId,email,user.userId,createdAt.toISOString(),expiresAt.toISOString()).run();
+   const inviteUrl=env.PUBLIC_BASE_URL.replace(/\/$/,"")+"/invite/accept?token="+token;
+   return {content:[{type:"text",text:"Created a seven-day invitation for "+email+". No email was sent; share the one-time invite URL with the invitee."}],structuredContent:{invited:true,email,inviteUrl,expiresAt:expiresAt.toISOString()}};
+  }catch(error){
+   return failure("Could not create invitation: "+(error instanceof Error?error.message:"D1 error"),{invited:false,email,inviteUrl:"",expiresAt:""});
+  }
+ });
+
+ server.registerTool("remove_member",{
+  title:"Remove a teammate from GearStock",
+  description:"Remove a teammate by email from the currently selected company. Admin-only. This takes effect on their next MCP request. You cannot remove yourself or the company owner.",
+  inputSchema:z.object({email:z.string().email().max(254)}),
+  outputSchema:z.object({removed:z.boolean(),email:z.string()}),
+  annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}
+ },async({email})=>{
+  const user=identity();
+  if(user.role!=="owner"&&user.role!=="admin")return failure("FORBIDDEN: only company admins can remove members.",{removed:false,email});
+  try{
+   const target=await env.AUTH_DB.prepare(
+    'SELECT m.id,m.role,m."userId" AS userId FROM member m JOIN "user" u ON u.id=m."userId" WHERE m."organizationId"=?1 AND lower(u.email)=lower(?2) LIMIT 1'
+   ).bind(user.orgId,email).first<{id:string;role:string;userId:string}>();
+   if(!target)return failure("That email is not a member of this company.",{removed:false,email});
+   if(target.userId===user.userId)return failure("You cannot remove yourself from the company you are currently using.",{removed:false,email});
+   if(target.role==="owner")return failure("The company owner cannot be removed with this tool.",{removed:false,email});
+   const result=await env.AUTH_DB.prepare(
+    'DELETE FROM member WHERE id=?1 AND "organizationId"=?2'
+   ).bind(target.id,user.orgId).run();
+   if((result.meta.changes??0)!==1)return failure("The membership changed before removal completed; refresh the company member list.",{removed:false,email});
+   return {content:[{type:"text",text:"Removed "+email+" from the selected company. Their next MCP request will be denied."}],structuredContent:{removed:true,email}};
+  }catch(error){
+   return failure("Could not remove member: "+(error instanceof Error?error.message:"D1 error"),{removed:false,email});
   }
  });
 
