@@ -4,6 +4,7 @@ import {
   validEnvelope,
   validMessage,
 } from "../src/order-import-queue";
+import { validateOrderImportRow } from "../src/order-import-csv";
 
 const tenant = {
   orgId: "company-1",
@@ -41,7 +42,10 @@ describe("order import authority and queue envelope", () => {
     expect(validMessage({
       ...valid,
       rows: [{ rowNumber: 2, values: ["x"] }],
-    })).toBe(false);
+    })).toBe(true);
+    expect(
+      validateOrderImportRow({ rowNumber: 2, values: ["x"] }),
+    ).toEqual({ ok: false, reason: "Expected exactly seven columns." });
     expect(validMessage({
       ...valid,
       rows: [{ rowNumber: 2, values: ["x", "x", "x", "x", "x", "x", "x".repeat(501)] }],

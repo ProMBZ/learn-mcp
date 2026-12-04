@@ -35,7 +35,7 @@ export function validMessage(value: unknown): value is OrderImportMessage {
         Number.isSafeInteger(item.rowNumber) &&
         Number(item.rowNumber) >= 2 &&
         Array.isArray(item.values) &&
-        item.values.length === 7 &&
+        item.values.length <= 20 &&
         item.values.every((field) => typeof field === "string" && field.length <= 500)
       );
     })

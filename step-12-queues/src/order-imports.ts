@@ -184,7 +184,7 @@ export function registerOrderImportTools(server: McpServer): void {
     {
       title: "Check order import status",
       description:
-        "Return progress and a short list of failed CSV rows for an import started by your selected company. Import IDs are not credentials; company isolation is enforced by the database.",
+        "Return progress and a short list of failed CSV rows for an import started by you in your selected company. Import IDs are not credentials; both company and starter are checked by the database.",
       inputSchema: z.object({ importId: z.string().uuid() }),
       outputSchema: z.object({
         importId: z.string().uuid(),
@@ -227,7 +227,7 @@ export function registerOrderImportTools(server: McpServer): void {
         });
 
         if (!result) {
-          return failure("That import was not found for your selected company.", {
+          return failure("That import was not found among the imports you started in your selected company.", {
             importId,
             status: "not_found",
             totalRows: 0,
