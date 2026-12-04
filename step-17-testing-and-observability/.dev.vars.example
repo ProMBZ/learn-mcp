@@ -1,0 +1,9 @@
+BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+REQUEST_STATE_HMAC_SECRET=replace-with-a-random-secret-of-at-least-32-bytes
+AUTH_BASE_URL=http://localhost:8787
+
+# Optional choice-only evaluations. Keep real values in local .dev.vars only.
+ANTHROPIC_API_KEY=replace-with-your-anthropic-api-key
+ANTHROPIC_MODEL=replace-with-a-current-claude-model
+MCP_STAGING_URL=https://REPLACE_WITH_STEP_17_WORKER_HOST/mcp
+MCP_STAGING_TOKEN=replace-with-a-short-lived-read-only-staging-token
