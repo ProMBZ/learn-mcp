@@ -1,0 +1,40 @@
+{
+  "name": "learn-mcp-step-07",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Step 07: shared and dedicated GearStock tenant architecture.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "wrangler types && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate": "tsx db/migrate.ts",
+    "db:seed": "tsx db/seed-demo.ts",
+    "test:matrix": "tsx test/data-matrix.ts",
+    "test:tenant": "vitest run test/tenant.test.ts"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@better-auth/sso": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "dotenv": "^16.6.1",
+    "pg": "^8.16.3",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.4.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "^24.10.0",
+    "@types/pg": "^8.15.5",
+    "tsx": "^4.20.6",
+    "typescript": "^7.0.0",
+    "vitest": "^5.0.0",
+    "wrangler": "^4.51.0"
+  }
+}
