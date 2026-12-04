@@ -1,57 +1,51 @@
 Live MCP URL: pending deployment
 
-# Step 10: Skills over MCP
+# Step 11: Per-user State with Durable Objects
 
 ## Goal
 
-Expose two reusable skills from the signed-in GearStock server: a shared monthly-sales-review workflow and a company-specific operating playbook generated from the active tenant's data.
+Give each signed-in user a private order draft and a durable write-rate window. The Durable Object identity includes both the verified user and selected company.
 
 ## Implementation
 
-- Worker: learn-mcp-step-10
-- Shared skill: skills/monthly-sales-review/SKILL.md
-- Dynamic tenant skill: company-playbook, generated from tenant_settings and tenant_skill_preferences
-- Skills API: @modelcontextprotocol/server/ext/skills with a per-request SkillSource
-- Cache: zero TTL and private scope; no cross-tenant shared cache
-- Update tool: admin-only update_company_playbook
-- Tenant identifier: derived from the verified context and hashed in the published skill URI; never accepted as tool input
-- Storage: tenant_skill_preferences in Neon with forced RLS
-- Existing Step 09 MCP Apps and sales tools remain available
+- Worker: learn-mcp-step-11
+- Durable Object: UserState (SQLite-backed)
+- Name: tenantObjectName(org) + user ID; separate state for the same person in different companies
+- Draft tools: add_to_draft, view_order_draft, clear_order_draft, submit_order_draft
+- Expiry: draft expires after 24 hours and is removed by a Durable Object alarm
+- Rate limit: 12 write operations per minute for each user/company pair
+- Idempotency: orders.draft_id plus a unique (org_id,draft_id) index makes repeated submit calls return the existing order
+- Existing MCP Apps, Skills, semantic retrieval and sales tools remain available
 
-## Build and run
+## Run
 
     npm install
-    npm run build:assets
     npm run typecheck
     npm test
     npm run dev
 
-The build compiles React widgets and packages the shared Markdown skill into a generated TypeScript module. The tenant playbook is rendered from the active company's structured database fields at runtime.
+## Migration
 
-## Database setup
-
-This folder includes the Step 08 database migrations and seed scripts plus 006_skill_preferences.sql. Apply all six migrations to the shared and enterprise Neon databases. Keep the gearstock_app role least-privileged and row-level security enabled and forced.
-
-## Client verification
-
-In an MCP client that supports Skills over MCP, inspect the skills list and load monthly-sales-review. Then load company-playbook while connected to two different companies. The skill names remain stable; the company playbook URI and content must differ by selected tenant. Step 10 is an extension whose client support is still rolling out; Step 09's tools and widgets remain the fallback.
+Apply db/migrations/007_order_draft_idempotency.sql to the shared and enterprise Neon databases. The Wrangler config defines the SQLite-backed Durable Object class and its first migration tag.
 
 ## Verification status
 
-Implementation committed; not yet installed, typechecked, built, tested, deployed or connected to a client.
+Implementation committed; not yet installed, typechecked, tested in workerd or deployed.
 
 | Check | Status |
 | --- | --- |
-| Shared skill build | Pending |
-| Tenant playbook generation | Pending |
-| Tenant isolation/cache checks | Pending |
-| Neon migration and RLS check | Pending |
+| Durable Object class and migration | Pending |
+| Draft expiry alarm | Pending |
+| Per-user/company isolation | Pending |
+| Rate limit persistence | Pending |
+| Idempotent order submit | Pending |
+| Neon migration | Pending |
 | npm install/typecheck/tests | Pending |
-| Skills client verification | Pending |
+| Claude / ChatGPT verification | Pending |
 
 ## Reflection
 
-Complete after comparing the same skill names under two different company connections:
+Complete after testing drafts with two users and two companies:
 
 - What I learned:
 - What was hard and how I got past it:
