@@ -7,7 +7,16 @@ import { fetchClientMetadataResource } from "./cimd-fetch";
 import type { Env } from "./types";
 import { ORG_CLAIM } from "./types";
 
+type DefaultOrganizationUser = { id: string; name: string; email: string };
+type OrganizationSummary = { id: string };
+
 export function createAuth(env: Env) {
+  // Typed deferred callbacks prevent recursive inference through auth.api.
+  let createDefaultOrganization: (user: DefaultOrganizationUser) => Promise<void> = async () => {
+    throw new Error("The organization initializer is not ready.");
+  };
+  let listUserOrganizations: (headers: Headers) => Promise<OrganizationSummary[]> = async () => [];
+
   const auth = betterAuth({
     appName: "GearStock",
     baseURL: env.AUTH_BASE_URL,
@@ -27,10 +36,10 @@ export function createAuth(env: Env) {
       user: {
         create: {
           after: async (user) => {
-            const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
-            const name = user.name.trim() || user.email.split("@")[0] || "Personal";
-            await auth.api.createOrganization({
-              body: { name: name + "'s GearStock", slug: "shop-" + suffix, userId: user.id },
+            await createDefaultOrganization({
+              id: user.id,
+              name: user.name,
+              email: user.email,
             });
           },
         },
@@ -63,7 +72,7 @@ export function createAuth(env: Env) {
         postLogin: {
           page: "/select-organization",
           shouldRedirect: async ({ session, headers, isContinuation }) => {
-            const organizations = await auth.api.listOrganizations({ headers });
+            const organizations = await listUserOrganizations(headers);
             const active = organizations.some((item) => item.id === session.activeOrganizationId);
             return !active || (!isContinuation && organizations.length > 1);
           },
@@ -96,5 +105,19 @@ export function createAuth(env: Env) {
       }),
     ],
   });
+
+  createDefaultOrganization = async (user) => {
+    const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+    const name = user.name.trim() || user.email.split("@")[0] || "Personal";
+    await auth.api.createOrganization({
+      body: { name: name + "'s GearStock", slug: "shop-" + suffix, userId: user.id },
+    });
+  };
+
+  listUserOrganizations = async (headers) => {
+    const organizations = await auth.api.listOrganizations({ headers });
+    return organizations.map(({ id }) => ({ id }));
+  };
+
   return auth;
 }

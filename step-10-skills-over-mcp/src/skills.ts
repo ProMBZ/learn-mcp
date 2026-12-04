@@ -1,8 +1,6 @@
 import {env} from "cloudflare:workers";
 import {McpServer} from "@modelcontextprotocol/server";
-import {SkillsExtension} from "@modelcontextprotocol/server/ext/skills";
-import {skillEntry} from "@modelcontextprotocol/server/ext/skills/skillEntry";
-import type {SkillSource} from "@modelcontextprotocol/server/ext/skills/types";
+import { SkillsExtension, skillEntry, type SkillSource } from "@modelcontextprotocol/server/ext/skills";
 import {getMcpAuthContext} from "agents/mcp/server";
 import {withTenantDatabase} from "./db";
 import {MONTHLY_SALES_REVIEW_SKILL} from "./generated/skills";

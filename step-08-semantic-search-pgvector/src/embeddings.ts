@@ -9,7 +9,7 @@ function normalize(values:number[]):number[]{
 
 /** Deterministic test-only embedding; not a semantic model and never for production. */
 export function deterministicEmbedding(text:string):number[]{
- const values=new Array<number>(EMBEDDING_DIMENSIONS).fill(0);
+ const values: number[] = Array.from({length:EMBEDDING_DIMENSIONS},()=>0);
  const normalized=text.toLocaleLowerCase();
  for(let index=0;index<normalized.length;index+=1){
   const code=normalized.charCodeAt(index);

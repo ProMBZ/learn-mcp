@@ -10,7 +10,6 @@ import {tenantKey} from "./tenant";
 import {embedText,vectorLiteral} from "./embeddings";
 import {registerTenantSkills} from "./skills";
 import {companySkillPath,renderCompanyPlaybook,updateTenantSkillPreferences} from "./skills";
-import {tenantKey} from "./tenant";
 
 function booleanSchema(){return z.boolean();}
 function splitPolicyPassages(content:string):string[]{

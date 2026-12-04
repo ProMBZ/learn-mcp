@@ -24,7 +24,7 @@ const verifiedParams = new URLSearchParams(query);
   let clientHost=clientId;let redirectHost=redirectUri;
   try{clientHost=new URL(clientId).host;}catch{}
   try{redirectHost=new URL(redirectUri).host||redirectUri;}catch{}
-  return consentPage(client.clientName||"Unverified MCP client",clientHost,redirectHost,verifiedParams.get("scope")??"",query);
+  return consentPage(client.client_name||"Unverified MCP client",clientHost,redirectHost,verifiedParams.get("scope")??"",query);
  }catch{return errorPage("The client could not be verified for this authorization request.",403);}
 }
 async function organizationPicker(request:Request,auth:ReturnType<typeof createAuth>):Promise<Response>{

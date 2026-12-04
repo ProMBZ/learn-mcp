@@ -25,7 +25,7 @@ const verifiedParams = new URLSearchParams(query);
     let redirectHost = redirectUri;
     try { clientHost = new URL(clientId).host; } catch { /* native client identifier */ }
     try { redirectHost = new URL(redirectUri).host || redirectUri; } catch { /* custom scheme */ }
-    return consentPage(client.clientName || "Unverified MCP client", clientHost, redirectHost, verifiedParams.get("scope") ?? "", query);
+    return consentPage(client.client_name || "Unverified MCP client", clientHost, redirectHost, verifiedParams.get("scope") ?? "", query);
   } catch {
     return errorPage("The client could not be verified for this authorization request.", 403);
   }
