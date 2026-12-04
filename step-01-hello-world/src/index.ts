@@ -20,9 +20,9 @@ export function createServer(): McpServer {
       title: "Greet someone",
       description:
         "Return a friendly greeting for the supplied person's name. Use this when someone asks the server to greet a person.",
-      inputSchema: z.object({
+      inputSchema: {
         name: z.string().trim().min(1).max(100),
-      }),
+      },
     },
     async ({ name }) => ({
       content: [
@@ -40,9 +40,9 @@ export function createServer(): McpServer {
       title: "Get the current time",
       description:
         "Return the current date and time. An optional IANA timezone such as UTC or Asia/Karachi may be supplied; UTC is the default.",
-      inputSchema: z.object({
+      inputSchema: {
         timezone: z.string().trim().min(1).max(100).optional(),
-      }),
+      },
     },
     async ({ timezone }) => {
       const requestedTimeZone = timezone ?? "UTC";
