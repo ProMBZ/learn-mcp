@@ -11,6 +11,25 @@ describe("monthly sales threshold", () => {
     })).toEqual({ nextTotal: 1050, crossed: true });
   });
 
+  it("accumulates in event order and crosses only on the first qualifying event", () => {
+    let total = 0;
+    let reached = false;
+    const events = [300, 250, 500];
+    const transitions = events.map((orderTotal) => {
+      const next = calculateThresholdTransition({
+        previousTotal: total,
+        orderTotal,
+        threshold: 1000,
+        alreadyReached: reached,
+      });
+      total = next.nextTotal;
+      reached = reached || next.crossed;
+      return next;
+    });
+    expect(transitions.map((item) => item.crossed)).toEqual([false, false, true]);
+    expect(total).toBe(1050);
+  });
+
   it("does not emit below threshold or after the monthly notice has been sent", () => {
     expect(calculateThresholdTransition({
       previousTotal: 300,

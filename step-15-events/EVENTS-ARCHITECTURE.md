@@ -15,7 +15,7 @@ The DO is reached only through the authenticated Worker and the internal Queue c
 1. `create_order` writes the order, order lines, `business_events` row and `event_outbox` row in one Postgres transaction. A rollback leaves no event.
 2. A one-minute scheduled outbox sweep reads each tenant's unqueued rows through its tenant-scoped database context, sends wake-up messages to `EVENTS_DISPATCH`, then marks those outbox rows queued. A send failure leaves them eligible for a later sweep.
 3. The Queue consumer wakes the company's `CompanyEvents` Durable Object. Duplicate messages are ignored using the event ID.
-4. The DO adds order totals to its month state. On the first crossing of the configured threshold, it inserts a unique `monthly_threshold_notices` row plus `sales.threshold_reached` and its outbox row in one Postgres transaction.
+4. Queue messages are wake-ups only. The company DO drains `business_events` in ascending `event_no` order using a persisted threshold cursor, so delivery order and duplicate Queue messages cannot change the sum. It adds each `order.created` total to its month state. On the first crossing of the configured threshold, it inserts a unique `monthly_threshold_notices` row plus `sales.threshold_reached` and its outbox row in one Postgres transaction.
 5. The DO alarm reads the company's event log in sequence and sends matching webhook events. A per-subscription cursor advances only after success or a bounded, explicitly abandoned delivery. The HMAC signature follows Standard Webhooks. Redirects are not followed; callback URLs must use HTTPS on port 443 and resolve only to public IP addresses.
 6. Polling reads the same Postgres event log directly. The event cursor is the event sequence number scoped by the tenant query.
 
@@ -28,7 +28,7 @@ The server advertises only `poll` and `webhook` for both event types. It does no
 ## Event payloads
 
 - `order.created`: order ID, customer display name, total, currency, item count, reporting month and the threshold value in force when the order was created. It does not include email, phone or address.
-- `sales.threshold_reached`: month, running sales total, configured threshold and currency. One threshold event is stored per company per month.
+- `sales.threshold_reached`: month, running sales total, configured threshold and currency. One threshold event is stored per company per month. The running threshold total starts with the first `order.created` event processed by this Step 15 event log; earlier orders created before Step 15 began emitting events are not backfilled into the DO accumulator.
 
 ## Example event-to-task flow
 

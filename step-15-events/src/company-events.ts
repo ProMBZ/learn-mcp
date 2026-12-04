@@ -81,10 +81,6 @@ function validWakeMessage(value: unknown): value is WakeMessage {
   );
 }
 
-export function belongsToCompany(orgId: string, subscriptionOrgId: string): boolean {
-  return orgId === subscriptionOrgId;
-}
-
 export function calculateThresholdTransition(input: {
   previousTotal: number;
   orderTotal: number;
@@ -172,72 +168,109 @@ export class CompanyEvents extends DurableObject<Env> {
     const context = contextFor(
       value.tenant.orgId,
       value.tier,
-      "event:" + value.eventId,
+      "event-wakeup:" + value.eventId,
     );
-    const event = await withTenantDatabase(context, async (client) => {
+    const exists = await withTenantDatabase(context, async (client) => {
       const result = await client.query(
-        "SELECT event_no,event_id,event_name,occurred_at,payload " +
-          "FROM public.business_events WHERE org_id=$1 AND event_no=$2::bigint AND event_id=$3",
+        "SELECT 1 FROM public.business_events WHERE org_id=$1 AND event_no=$2::bigint AND event_id=$3",
         [value.tenant.orgId, value.eventNo, value.eventId],
       );
-      return result.rows[0] as EventRow | undefined;
+      return result.rowCount === 1;
     });
-    if (!event) {
-      // Outbox rows never point at caller-supplied payloads; a stale or invalid
-      // pointer is acknowledged because polling remains backed by the DB log.
+    if (!exists) {
+      // Outbox rows never point at caller-supplied payloads; poll remains backed by
+      // the Postgres event log if an obsolete wake-up arrives.
       return json({ accepted: false, reason: "event_not_found" }, 200);
     }
 
-    const seenKey = "seen:" + event.event_id;
-    const alreadySeen = await this.ctx.storage.get<boolean>(seenKey);
-    if (!shouldCountOrderEvent(Boolean(alreadySeen))) {
-      await this.ctx.storage.setAlarm(Date.now() + 100);
-      return json({ accepted: true, duplicate: true });
-    }
-
-    if (event.event_name === "order.created") {
-      const month = String(event.payload.month ?? String(event.occurred_at).slice(0, 7));
-      const orderTotal = Number(event.payload.total ?? 0);
-      const threshold = Number(event.payload.threshold ?? 0);
-      if (
-        !/^\d{4}-\d{2}$/.test(month) ||
-        !Number.isFinite(orderTotal) ||
-        orderTotal < 0 ||
-        !Number.isFinite(threshold) ||
-        threshold < 0
-      ) {
-        throw new Error("Order event does not contain valid threshold inputs.");
-      }
-
-      const stateKey = "month:" + month;
-      const previous = (await this.ctx.storage.get<MonthThresholdState>(stateKey)) ?? {
-        total: 0,
-        reached: false,
-      };
-      const transition = calculateThresholdTransition({
-        previousTotal: previous.total,
-        orderTotal,
-        threshold,
-        alreadyReached: previous.reached,
-      });
-
-      if (transition.crossed) {
-        await this.createThresholdEvent(context, month, transition.nextTotal, threshold, event.payload);
-      }
-
-      await this.ctx.storage.transaction(async (transaction) => {
-        await transaction.put(seenKey, true);
-        await transaction.put(stateKey, {
-          total: transition.nextTotal,
-          reached: previous.reached || transition.crossed,
-        } satisfies MonthThresholdState);
-      });
-    } else {
-      await this.ctx.storage.put(seenKey, true);
-    }
-
+    const drained = await this.drainThresholdEvents(context);
     await this.ctx.storage.setAlarm(Date.now() + 100);
-    return json({ accepted: true, duplicate: false });
+    return json({ accepted: true, processed: drained.processed, more: drained.more });
+  }
+
+  private async drainThresholdEvents(
+    context: TenantContext,
+  ): Promise<{ processed: number; more: boolean }> {
+    let cursor = await this.ctx.storage.get<string>("threshold-event-cursor") ?? "0";
+    let processed = 0;
+
+    for (;;) {
+      const rows = await withTenantDatabase(context, async (client) => {
+        const result = await client.query(
+          "SELECT event_no,event_id,event_name,occurred_at,payload " +
+            "FROM public.business_events WHERE org_id=$1 AND event_no>$2::bigint " +
+            "ORDER BY event_no LIMIT $3",
+          [context.orgId, cursor, EVENT_PAGE_SIZE],
+        );
+        return result.rows as EventRow[];
+      });
+
+      if (rows.length === 0) return { processed, more: false };
+
+      for (const event of rows) {
+        const nextCursor = String(event.event_no);
+
+        if (event.event_name === "order.created") {
+          const month = String(
+            event.payload.month ??
+              (event.occurred_at instanceof Date
+                ? event.occurred_at.toISOString().slice(0, 7)
+                : new Date(event.occurred_at).toISOString().slice(0, 7)),
+          );
+          const orderTotal = Number(event.payload.total ?? 0);
+          const threshold = Number(event.payload.threshold ?? 0);
+          if (
+            !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+            !Number.isFinite(orderTotal) ||
+            orderTotal < 0 ||
+            !Number.isFinite(threshold) ||
+            threshold < 0
+          ) {
+            throw new Error("Order event does not contain valid threshold inputs.");
+          }
+
+          const stateKey = "month:" + month;
+          const previous = (await this.ctx.storage.get<MonthThresholdState>(stateKey)) ?? {
+            total: 0,
+            reached: false,
+          };
+          const transition = calculateThresholdTransition({
+            previousTotal: previous.total,
+            orderTotal,
+            threshold,
+            alreadyReached: previous.reached,
+          });
+
+          if (transition.crossed) {
+            await this.createThresholdEvent(
+              context,
+              month,
+              transition.nextTotal,
+              threshold,
+              event.payload,
+            );
+          }
+
+          await this.ctx.storage.transaction(async (transaction) => {
+            await transaction.put(stateKey, {
+              total: transition.nextTotal,
+              reached: previous.reached || transition.crossed,
+            } satisfies MonthThresholdState);
+            await transaction.put("threshold-event-cursor", nextCursor);
+          });
+        } else {
+          await this.ctx.storage.put("threshold-event-cursor", nextCursor);
+        }
+
+        cursor = nextCursor;
+        processed += 1;
+      }
+
+      if (rows.length < EVENT_PAGE_SIZE) return { processed, more: false };
+      // Bound one DO activation; the alarm continues from the persisted sequence.
+      await this.ctx.storage.setAlarm(Date.now() + 100);
+      return { processed, more: true };
+    }
   }
 
   private async createThresholdEvent(
@@ -360,7 +393,16 @@ export class CompanyEvents extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
-    await this.serial(() => this.processPendingDeliveries());
+    await this.serial(async () => {
+      const orgId = await this.ctx.storage.get<string>("org-id");
+      if (!orgId) return;
+      const tierRow = await this.env.AUTH_DB.prepare(
+        "SELECT tier FROM gearstock_tenant_tiers WHERE org_id=?1",
+      ).bind(orgId).first<{ tier: string }>();
+      const context = contextFor(orgId, toTier(tierRow?.tier), "event-alarm:" + crypto.randomUUID());
+      await this.drainThresholdEvents(context);
+      await this.processPendingDeliveries();
+    });
   }
 
   private async processPendingDeliveries(): Promise<void> {
@@ -488,7 +530,6 @@ export class CompanyEvents extends DurableObject<Env> {
             await this.ctx.storage.delete(retryKey);
           }
         }
-        cursor = Number(eventNo);
         subscription.cursor = eventNo;
         subscription.updatedAt = new Date().toISOString();
         await this.ctx.storage.put(key, subscription);

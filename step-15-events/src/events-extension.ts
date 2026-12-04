@@ -128,21 +128,28 @@ async function applyReplayFloor(
   cursor: number,
   maxAgeMs: number | undefined,
 ): Promise<{ cursor: number; truncated: boolean }> {
-  if (maxAgeMs === undefined || !Number.isSafeInteger(maxAgeMs) || maxAgeMs < 1) {
-    if (maxAgeMs !== undefined) {
-      throw new ProtocolError(-32602, "maxAgeMs must be a positive integer.");
-    }
-    return { cursor, truncated: false };
+  if (maxAgeMs === undefined) return { cursor, truncated: false };
+  if (!Number.isSafeInteger(maxAgeMs) || maxAgeMs < 1) {
+    throw new ProtocolError(-32602, "maxAgeMs must be a positive integer.");
   }
+
   const floor = new Date(Date.now() - Math.min(maxAgeMs, 30 * 24 * 60 * 60 * 1000));
   const floorCursor = await withTenantDatabase(user, async (client) => {
     const result = await client.query(
-      "SELECT COALESCE(MAX(event_no),0)::text AS cursor FROM public.business_events " +
-        "WHERE org_id=$1 AND occurred_at < $2",
+      "WITH recent AS (" +
+        " SELECT MIN(event_no) AS first_recent FROM public.business_events " +
+        " WHERE org_id=$1 AND occurred_at >= $2" +
+        "), latest AS (" +
+        " SELECT COALESCE(MAX(event_no),0) AS latest FROM public.business_events WHERE org_id=$1" +
+        ") " +
+        "SELECT CASE WHEN recent.first_recent IS NULL THEN latest.latest " +
+        "ELSE GREATEST(0, recent.first_recent-1) END::text AS cursor " +
+        "FROM recent CROSS JOIN latest",
       [user.orgId, floor.toISOString()],
     );
     return Number(result.rows[0]?.cursor ?? 0);
   });
+
   return {
     cursor: Math.max(cursor, floorCursor),
     truncated: floorCursor > cursor,
