@@ -1,0 +1,119 @@
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { SELF } from "cloudflare:test";
+import { afterEach, describe, expect, it } from "vitest";
+
+const clients: Client[] = [];
+
+async function connectTestClient(): Promise<Client> {
+  const client = new Client({
+    name: "step-01-worker-tests",
+    version: "1.0.0",
+  });
+
+  const transport = new StreamableHTTPClientTransport(
+    new URL("http://example.com/mcp"),
+    {
+      // Route real MCP client requests through the deployed Worker entrypoint
+      // running in Miniflare. This exercises the actual /mcp route.
+      fetch: (input, init) => SELF.fetch(new Request(input, init)),
+    },
+  );
+
+  await client.connect(transport);
+  clients.push(client);
+  return client;
+}
+
+afterEach(async () => {
+  const openClients = clients.splice(0);
+  await Promise.all(openClients.map((client) => client.close()));
+});
+
+describe("Step 01 remote MCP Worker", () => {
+  it("exposes a lightweight health endpoint", async () => {
+    const response = await SELF.fetch("http://example.com/");
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      service: "Stockroom Hello World MCP",
+      status: "ok",
+      mcpEndpoint: "/mcp",
+    });
+  });
+
+  it("registers and runs greet and get_time", async () => {
+    const client = await connectTestClient();
+
+    const listed = await client.listTools();
+    expect(listed.tools.map((tool) => tool.name)).toEqual(
+      expect.arrayContaining(["greet", "get_time"]),
+    );
+
+    const greeting = await client.callTool({
+      name: "greet",
+      arguments: { name: "Ada" },
+    });
+    expect(greeting.isError).not.toBe(true);
+    expect(
+      greeting.content.some(
+        (item) => item.type === "text" && item.text.includes("Hello, Ada!"),
+      ),
+    ).toBe(true);
+
+    const time = await client.callTool({
+      name: "get_time",
+      arguments: { timezone: "Asia/Karachi" },
+    });
+    expect(time.isError).not.toBe(true);
+    expect(
+      time.content.some(
+        (item) =>
+          item.type === "text" &&
+          item.text.includes("Current time in Asia/Karachi:"),
+      ),
+    ).toBe(true);
+  });
+
+  it("returns a recoverable tool error for an invalid IANA timezone", async () => {
+    const client = await connectTestClient();
+
+    const result = await client.callTool({
+      name: "get_time",
+      arguments: { timezone: "Not/A_Timezone" },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(
+      result.content.some(
+        (item) =>
+          item.type === "text" && item.text.includes("Invalid IANA timezone"),
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps 20 concurrent greet calls isolated from one another", async () => {
+    const client = await connectTestClient();
+    const names = Array.from({ length: 20 }, (_, index) => `caller-${index + 1}`);
+
+    const results = await Promise.all(
+      names.map((name) =>
+        client.callTool({
+          name: "greet",
+          arguments: { name },
+        }),
+      ),
+    );
+
+    expect(results).toHaveLength(20);
+
+    results.forEach((result, index) => {
+      expect(result.isError).not.toBe(true);
+      expect(
+        result.content.some(
+          (item) =>
+            item.type === "text" &&
+            item.text === `Hello, ${names[index]}! Welcome to Stockroom.`,
+        ),
+      ).toBe(true);
+    });
+  });
+});
