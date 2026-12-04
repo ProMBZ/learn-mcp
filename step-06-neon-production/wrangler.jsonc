@@ -1,0 +1,21 @@
+{
+  "$schema":"node_modules/wrangler/config-schema.json",
+  "name":"learn-mcp-step-06",
+  "main":"src/index.ts",
+  "compatibility_date":"2026-12-04",
+  "workers_dev":true,
+  "vars":{
+    "AUTH_BASE_URL":"http://localhost:8787",
+    "MCP_RESOURCE":"https://REPLACE_WITH_STEP_06_WORKER_HOST/mcp"
+  },
+  "d1_databases":[{
+    "binding":"AUTH_DB",
+    "database_name":"gearstock-auth-step-04",
+    "database_id":"REPLACE_WITH_D1_DATABASE_ID",
+    "migrations_dir":"migrations"
+  }],
+  "hyperdrive":[{
+    "binding":"HYPERDRIVE",
+    "id":"REPLACE_WITH_STEP_06_HYPERDRIVE_ID"
+  }]
+}
