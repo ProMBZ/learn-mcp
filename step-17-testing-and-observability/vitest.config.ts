@@ -8,6 +8,11 @@ export default defineConfig({
       // Keep CI fully local: remote-only bindings are mocked in test code,
       // never proxied through a developer's or CI's Cloudflare account.
       remoteBindings: false,
+      miniflare: {
+        bindings: {
+          REQUEST_STATE_HMAC_SECRET: "step17-test-only-hmac-secret-with-at-least-32-bytes",
+        },
+      },
     }),
   ],
   test: {

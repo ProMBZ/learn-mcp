@@ -43,7 +43,7 @@ describe("order import CSV", () => {
 
   it("reports a short row as a row-level validation failure", () => {
     const [row] = parseOrdersCsv(
-      [ORDER_IMPORT_CSV_HEADERS.join(","), "ord-001,2026-11-15"].join("\\n"),
+      [ORDER_IMPORT_CSV_HEADERS.join(","), "ord-001,2026-11-15"].join("\n"),
     );
     expect(validateOrderImportRow(row)).toEqual({
       ok: false,
@@ -54,7 +54,7 @@ describe("order import CSV", () => {
   it("rejects rows with too many columns before queueing", () => {
     const tooMany = Array.from({ length: 21 }, () => "x").join(",");
     expect(() =>
-      parseOrdersCsv([ORDER_IMPORT_CSV_HEADERS.join(","), tooMany].join("\\n")),
+      parseOrdersCsv([ORDER_IMPORT_CSV_HEADERS.join(","), tooMany].join("\n")),
     ).toThrow("no more than 20 columns");
   });
 
