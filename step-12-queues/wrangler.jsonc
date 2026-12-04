@@ -68,7 +68,7 @@
         "max_retries": 5,
         "retry_delay": 30,
         "dead_letter_queue": "learn-mcp-step-12-order-imports-dlq",
-        "max_concurrency": 2
+        "max_concurrency": 1
       },
       {
         "queue": "learn-mcp-step-12-order-imports-dlq",

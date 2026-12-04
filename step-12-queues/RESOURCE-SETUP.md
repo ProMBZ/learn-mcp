@@ -30,9 +30,9 @@ npx wrangler d1 migrations apply AUTH_DB --local
 npx wrangler d1 migrations apply AUTH_DB --remote
 ```
 
-Create a new Neon branch named `step-12` from Step 11's branch. Create new shared and enterprise Hyperdrive configurations for that branch and update the two IDs in `wrangler.jsonc`. Hyperdrive query caching must remain off. Apply the committed SQL migrations with `npm run db:migrate`, using a git-ignored `.dev.vars` containing `NEON_ADMIN_DATABASE_URL`; the Worker itself must never receive that admin URL.
+Create a new Neon branch named `step-12` from Step 11's branch. Create new shared and enterprise Hyperdrive configurations for that branch and update the two IDs in `wrangler.jsonc`. Hyperdrive query caching must remain off. Apply the committed SQL migrations with `npm run db:migrate`, using a git-ignored `.migration.env` containing `NEON_ADMIN_DATABASE_URL`; the Worker itself must never receive that admin URL.
 
-Create a new Settings KV namespace for Step 12 and replace the placeholder ID. Set `BETTER_AUTH_SECRET` with `wrangler secret put` and configure the real `AUTH_BASE_URL`, `MCP_RESOURCE` and `PUBLIC_BASE_URL` for your deployment.
+Create a new Settings KV namespace for Step 12 and replace the placeholder ID. Keep `NEON_ADMIN_DATABASE_URL` only in `.migration.env`; Wrangler loads every `.dev.vars` entry into the Worker runtime. Set `BETTER_AUTH_SECRET` with `wrangler secret put` and configure the real `AUTH_BASE_URL`, `MCP_RESOURCE` and `PUBLIC_BASE_URL` for your deployment.
 
 ## CSV format
 

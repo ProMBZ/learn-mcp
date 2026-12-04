@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Step 12: idempotent bulk order imports with Cloudflare Queues.",
+  "description": "Step 12: bounded, idempotent bulk order imports with Cloudflare Queues.",
   "scripts": {
     "dev": "npm run build:assets && wrangler dev",
     "deploy": "npm run build:assets && wrangler deploy",

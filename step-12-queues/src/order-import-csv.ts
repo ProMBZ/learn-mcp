@@ -118,6 +118,9 @@ export function parseOrdersCsv(input: string): ImportCsvRow[] {
   if (rows.length > MAX_IMPORT_ROWS) {
     throw new Error("CSV exceeds the 5,000-row import limit.");
   }
+  if (rows.some((row) => row.values.some((value) => value.length > 500))) {
+    throw new Error("CSV fields must be 500 characters or fewer.");
+  }
   return rows;
 }
 

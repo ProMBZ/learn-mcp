@@ -2,7 +2,7 @@ import { withTenantDatabase } from "./db";
 import type { Env, OrderImportMessage, TenantContext, TenantEnvelope } from "./types";
 import { validateOrderImportRow } from "./order-import-csv";
 
-function validEnvelope(value: unknown): value is TenantEnvelope {
+export function validEnvelope(value: unknown): value is TenantEnvelope {
   if (typeof value !== "object" || value === null) return false;
   const input = value as Record<string, unknown>;
   return (
@@ -18,13 +18,13 @@ function validEnvelope(value: unknown): value is TenantEnvelope {
   );
 }
 
-function validMessage(value: unknown): value is OrderImportMessage {
+export function validMessage(value: unknown): value is OrderImportMessage {
   if (typeof value !== "object" || value === null) return false;
   const input = value as Record<string, unknown>;
   return (
     validEnvelope(input.tenant) &&
     typeof input.importId === "string" &&
-    /^[0-9a-f-]{36}$/i.test(input.importId) &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.importId) &&
     Array.isArray(input.rows) &&
     input.rows.length > 0 &&
     input.rows.length <= 50 &&
@@ -32,10 +32,10 @@ function validMessage(value: unknown): value is OrderImportMessage {
       if (typeof row !== "object" || row === null) return false;
       const item = row as Record<string, unknown>;
       return (
-        Number.isInteger(item.rowNumber) &&
+        Number.isSafeInteger(item.rowNumber) &&
         Number(item.rowNumber) >= 2 &&
         Array.isArray(item.values) &&
-        item.values.length <= 7 &&
+        item.values.length === 7 &&
         item.values.every((field) => typeof field === "string" && field.length <= 500)
       );
     })
@@ -279,32 +279,32 @@ async function handleMessages(
   workerEnv: Env,
   deadLetter: boolean,
 ): Promise<void> {
-  await Promise.all(
-    batch.messages.map(async (message) => {
-      if (!validMessage(message.body)) {
-        console.error("Invalid order import queue message; acknowledging to avoid poison retries.");
+  // Imports share a single summary row. Sequential message handling prevents
+  // concurrent batches from overwriting each other's progress counters.
+  for (const message of batch.messages) {
+    if (!validMessage(message.body)) {
+      console.error("Invalid order import queue message; acknowledging poison message.");
+      message.ack();
+      continue;
+    }
+    try {
+      const authority = await loadCurrentAuthority(workerEnv, message.body.tenant);
+      if (deadLetter) {
+        await markDeadLetterRows(authority.context, message.body);
         message.ack();
-        return;
+        continue;
       }
-      try {
-        const authority = await loadCurrentAuthority(workerEnv, message.body.tenant);
-        if (deadLetter) {
-          await markDeadLetterRows(authority.context, message.body);
-          message.ack();
-          return;
-        }
-        await processRows(workerEnv, message.body);
-        message.ack();
-      } catch (error) {
-        console.error("Order import batch will be retried", {
-          importId: message.body.importId,
-          rowCount: message.body.rows.length,
-          errorType: error instanceof Error ? error.name : "unknown",
-        });
-        message.retry({ delaySeconds: 30 });
-      }
-    }),
-  );
+      await processRows(workerEnv, message.body);
+      message.ack();
+    } catch (error) {
+      console.error("Order import batch will be retried", {
+        importId: message.body.importId,
+        rowCount: message.body.rows.length,
+        errorType: error instanceof Error ? error.name : "unknown",
+      });
+      message.retry({ delaySeconds: 30 });
+    }
+  }
 }
 
 export function consumeOrderImportBatch(

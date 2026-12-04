@@ -1,14 +1,13 @@
-import "dotenv/config";
 import { config } from "dotenv";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Client } from "pg";
 
-config({ path: ".dev.vars" });
+config({ path: ".migration.env" });
 
 async function main(): Promise<void> {
   const connectionString = process.env.NEON_ADMIN_DATABASE_URL;
-  if (!connectionString) throw new Error("Set NEON_ADMIN_DATABASE_URL in .dev.vars before running migrations.");
+  if (!connectionString) throw new Error("Set NEON_ADMIN_DATABASE_URL in .migration.env before running migrations.");
   const client = new Client({ connectionString, application_name: "gearstock-step-12-migrator" });
   client.on("error", (error) => console.error("Migration client error:", error.message));
   await client.connect();
