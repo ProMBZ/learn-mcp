@@ -49,6 +49,7 @@ const ACTIONS={
  submit_order_draft:{phrase:"SUBMIT ORDER",action:"Create a sales order from the current private order draft."},
  bulk_import_orders:{phrase:"IMPORT ORDERS",action:"Queue the supplied CSV and create sales orders from its accepted rows."},
  approve_report:{phrase:"APPROVE REPORT",action:"Approve and publish the sales report for the selected company."},
+ start_sales_report:{phrase:"START REPORT",action:"Start a background sales report that reads and summarizes company order data for the selected period."},
  cancel_sales_report:{phrase:"CANCEL REPORT",action:"Cancel the sales report run you started in the selected company."},
  "tasks/cancel":{phrase:"CANCEL TASK",action:"Cancel the report task associated with the supplied task ID."}
 } as const;

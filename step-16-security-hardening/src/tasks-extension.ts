@@ -170,10 +170,6 @@ function installTaskHandlers(server: McpServer): void {
     { params: z.object({ taskId: z.string().uuid() }) },
     async ({ taskId }, context) => {
       requireTasksCapability(context);
-      const scopes = context.http?.authInfo?.scopes ?? [];
-      if (!scopes.includes("mcp:write")) {
-        throw new ProtocolError(-32602, "The mcp:write scope is required to update a Task.");
-      }
       const user = identity();
       const currentMember = await env.AUTH_DB.prepare(
         'SELECT 1 AS member FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1',
@@ -195,6 +191,10 @@ function installTaskHandlers(server: McpServer): void {
     },
     async ({ taskId, inputResponses }, context) => {
       requireTasksCapability(context);
+      const scopes = context.http?.authInfo?.scopes ?? [];
+      if (!scopes.includes("mcp:write")) {
+        throw new ProtocolError(-32602, "The mcp:write scope is required to update a Task.");
+      }
       const user = identity();
       const currentMember = await env.AUTH_DB.prepare(
         'SELECT 1 AS member FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1',
