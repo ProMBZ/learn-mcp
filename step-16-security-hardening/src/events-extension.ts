@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import {
   ProtocolError,
   type ServerCapabilities,
+  type ServerContext,
 } from "@modelcontextprotocol/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getMcpAuthContext } from "agents/mcp/server";
@@ -14,7 +15,7 @@ import {
   parseEventCursor,
 } from "./event-contract";
 import { validatePublicHttpsWebhookUrl, isValidWebhookSecret } from "./webhook-security";
-import { markUntrustedBusinessFields } from "./security-utils";
+import { hasScope, markUntrustedBusinessFields } from "./security-utils";
 import type {
   BusinessEventName,
   TenantContext,
@@ -168,6 +169,12 @@ function schemaError(message: string): never {
   throw new ProtocolError(-32602, message);
 }
 
+function requireWriteScope(context: ServerContext): void {
+  if (!hasScope(context.http?.authInfo?.scopes, "mcp:write")) {
+    throw new ProtocolError(-32602, "The mcp:write scope is required to manage event subscriptions.");
+  }
+}
+
 export function registerEventsExtension(server: McpServer): void {
   server.server.registerCapabilities({
     extensions: {
@@ -296,7 +303,8 @@ export function registerEventsExtension(server: McpServer): void {
         truncated: z.boolean(),
       }),
     },
-    async ({ name, arguments: args = {}, delivery, cursor: suppliedCursor, maxAgeMs, ttlMs }) => {
+    async ({ name, arguments: args = {}, delivery, cursor: suppliedCursor, maxAgeMs, ttlMs }, context) => {
+      requireWriteScope(context);
       const user = identity();
       if (Object.keys(args).length > 0) {
         schemaError("These GearStock event types do not accept subscription filters yet.");
@@ -374,7 +382,8 @@ export function registerEventsExtension(server: McpServer): void {
       }),
       result: z.object({ resultType: z.literal("complete") }),
     },
-    async ({ name, arguments: args = {}, delivery }) => {
+    async ({ name, arguments: args = {}, delivery }, context) => {
+      requireWriteScope(context);
       const user = identity();
       if (Object.keys(args).length > 0) {
         schemaError("These GearStock event types do not accept subscription filters yet.");

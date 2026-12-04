@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { markUntrustedBusinessFields } from "./security-utils";
+import { hasScope, markUntrustedBusinessFields } from "./security-utils";
 import {
   CLIENT_CAPABILITIES_META_KEY,
   MissingRequiredClientCapabilityError,
@@ -191,8 +191,7 @@ function installTaskHandlers(server: McpServer): void {
     },
     async ({ taskId, inputResponses }, context) => {
       requireTasksCapability(context);
-      const scopes = context.http?.authInfo?.scopes ?? [];
-      if (!scopes.includes("mcp:write")) {
+      if (!hasScope(context.http?.authInfo?.scopes, "mcp:write")) {
         throw new ProtocolError(-32602, "The mcp:write scope is required to update a Task.");
       }
       const user = identity();

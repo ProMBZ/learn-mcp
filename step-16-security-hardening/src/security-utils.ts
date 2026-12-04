@@ -103,3 +103,7 @@ export function markUntrustedBusinessFields(value: unknown): unknown {
   }
   return result;
 }
+
+export function hasScope(scopes: readonly string[] | undefined, required: string): boolean {
+  return Array.isArray(scopes) && scopes.includes(required);
+}

@@ -33,7 +33,7 @@ The model, tool output, widget input, CSV text, event payload, policy content an
 | 1 | Token issued for another server is accepted | Better Auth `requireMcpAuth` validates signature, issuer, protected-resource audience and expiry against the configured JWKS; the route repeats issuer/audience/expiry checks before reading identity claims | `test/security-utils.test.ts` rejects the wrong issuer, audience and expiry |
 | 2 | Confirmation is forged, changed or replayed | SDK `createRequestStateCodec` HMAC-seals state with a five-minute expiry and binds it to request method, user and company; state payload binds tool and canonical argument hash; D1 atomically consumes once | `test/security-state.test.ts`, `test/security-utils.test.ts`, conditional D1 update |
 | 3 | A demoted member continues using an admin tool | Every tool callback reloads current membership/role; admin-only actions re-check owner/admin before callback | `canExecuteWithRole` tests; import and report Workflow authority tests inherited from Step 15 |
-| 4 | A read token calls a mutation | Read tools require `mcp:read`; mutation tools add an SDK `mcp:write` scope challenge | Scope-selection unit test; OAuth step-up still needs live client verification |
+| 4 | A read token calls a mutation | Read tools require `mcp:read`; mutation tools add an SDK `mcp:write` scope challenge; `tasks/update` and Events subscribe/unsubscribe perform equivalent explicit checks because they are protocol methods, not tools | Scope-selection unit test; OAuth step-up still needs live client verification |
 | 5 | Prompt-injection text attempts to trigger a write | Business text fields in structured tool results, Events and Skills are marked untrusted; server instructions say records are data, not authority; React widgets render text nodes; mutations separately require scope, current role and confirmation | Request-state tamper test; React widget sources use normal interpolation and no raw HTML sinks |
 | 6 | Two concurrent requests consume the same confirmation | D1 update requires `consumed_at IS NULL` and an unexpired record; only one update succeeds | SQL predicate in `src/security.ts`; run a live concurrent-replay test |
 | 7 | Write tools are abused for excessive operations | Existing per-user Durable Object quota is reused; the security wrapper applies the same 12-per-minute quota to mutating tools that lacked it | Existing `user-state.test.ts`; manual per-tool verification |
@@ -42,7 +42,7 @@ The model, tool output, widget input, CSV text, event payload, policy content an
 
 ## Confirmation policy
 
-The following actions require a separate confirmation before the original callback executes: create an order, change company settings, invite or remove a member, index a policy, replace the playbook, clear or submit an order draft, bulk import orders, approve a report and cancel a report.
+The following actions require a separate confirmation before the original callback executes: create an order, change company settings, invite or remove a member, index a policy, replace the playbook, clear or submit an order draft, bulk import orders, start a sales report, approve or cancel a report, and create or remove an Events webhook subscription.
 
 For clients supporting multi-round-trip elicitation, the first call returns `input_required` and asks the user to type the action phrase. The token is HMAC-signed, expires after five minutes and is bound to the request method, company and user. The payload also contains the tool name and exact-argument hash. D1 consumption happens before the action callback.
 
@@ -66,7 +66,7 @@ React MCP Apps use normal text interpolation and therefore render user/database 
 
 Audit records contain company ID, user ID, tool name, UTC timestamp, duration, outcome class and error type. They exclude arguments, request bodies, emails, customer names, access tokens, confirmation tokens, SQL and raw exception messages. An audit-write failure is logged with only the tool name, audit ID and error type.
 
-Mutating tools use a per-user Durable Object fixed-window quota of 12 requests per minute. Tools with an existing quota keep it; the wrapper applies the same quota to the remaining mutations. This is an application-level limit, not a replacement for Cloudflare edge rate limiting.
+Mutating tools use a per-user Durable Object fixed-window quota of 12 requests per minute. Events subscription creation/removal and Task updates also require `mcp:write`. Tools with an existing quota keep it; the wrapper applies the same quota to the remaining mutations. This is an application-level limit, not a replacement for Cloudflare edge rate limiting.
 
 | Secret | Location | Rotation |
 |---|---|---|
