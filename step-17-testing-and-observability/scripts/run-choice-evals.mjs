@@ -3,6 +3,7 @@ import { config as loadDotEnv } from "dotenv";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 loadDotEnv({ path: ".dev.vars", override: false });
 
@@ -22,44 +23,35 @@ for (const [name, value] of Object.entries({
 const cases = JSON.parse(await readFile(new URL("../evals/cases.json", import.meta.url), "utf8"));
 
 async function fetchMcpTools() {
-  const response = await fetch(stagingUrl, {
-    method: "POST",
-    headers: {
-      authorization: "Bearer " + stagingToken,
-      "content-type": "application/json",
-      accept: "application/json, text/event-stream",
-    },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: "step17-tools-list",
-      method: "tools/list",
-      params: {},
-    }),
-    signal: AbortSignal.timeout(20000),
-  });
-  const raw = await response.text();
-  if (!response.ok) throw new Error("Staging tools/list failed with HTTP " + response.status + ".");
-  let message;
-  if (response.headers.get("content-type")?.includes("text/event-stream")) {
-    const dataLine = raw.split(/\r?\n/).find((line) => line.startsWith("data:"));
-    if (!dataLine) throw new Error("MCP tools/list returned no SSE data event.");
-    message = JSON.parse(dataLine.slice(5).trim());
-  } else {
-    message = JSON.parse(raw);
-  }
-  if (message.error) throw new Error("MCP tools/list returned a JSON-RPC error.");
-  if (!Array.isArray(message.result?.tools)) throw new Error("MCP tools/list did not return a tools array.");
-  return message.result.tools
-    .filter((tool) => tool.annotations?.readOnlyHint === true)
-    .map((tool) => ({
-      name: tool.name,
-      description: tool.description ?? "",
-      input_schema: tool.inputSchema ?? {
-        type: "object",
-        properties: {},
-        additionalProperties: false,
+  const client = new Client(
+    { name: "gearstock-step-17-choice-eval", version: "1.0.0" },
+    { versionNegotiation: { mode: "auto" } },
+  );
+  const transport = new StreamableHTTPClientTransport(new URL(stagingUrl), {
+    requestInit: {
+      headers: {
+        authorization: "Bearer " + stagingToken,
       },
-    }));
+    },
+  });
+
+  try {
+    await client.connect(transport);
+    const result = await client.listTools();
+    return result.tools
+      .filter((tool) => tool.annotations?.readOnlyHint === true)
+      .map((tool) => ({
+        name: tool.name,
+        description: tool.description ?? "",
+        input_schema: tool.inputSchema ?? {
+          type: "object",
+          properties: {},
+          additionalProperties: false,
+        },
+      }));
+  } finally {
+    await client.close().catch(() => undefined);
+  }
 }
 
 async function chooseTool(tools, prompt) {
