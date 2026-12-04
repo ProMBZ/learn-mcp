@@ -1,13 +1,29 @@
-# Step 04 security review notes
+# Step 05 database and query security review
 
-- Access tokens are verified by requireMcpAuth for signature, issuer, audience and expiry; the route requires mcp:read.
-- The JWT plugin's /token route is disabled and session JWTs are not placed in a response header.
-- The company ID comes from a signed namespaced access-token claim; user ID comes from verified sub. No MCP tool accepts a user or company ID.
-- Membership and role are re-read from D1 on every MCP request, so removal or demotion takes effect immediately.
-- KV note keys include both company ID and user ID.
-- CIMD requires credential-free HTTPS, fixed DoH resolution, public A records, connection to the vetted IP, hostname-verified TLS, GET/HEAD, a response-size cap and redirect rejection.
-- The consent screen verifies the signed OAuth query and shows the client metadata host and redirect destination. Client names remain unverified claims.
-- Better Auth secrets stay in .dev.vars or Wrangler secrets.
-- Cloudflare Agents validates Host and Origin. Do not add wildcard CORS around the handler.
-- SSO proves a person's identity; GearStock still checks current company membership and role.
-- Known CIMD limitation: public IPv4 metadata origins only. IPv6-only hosts are rejected rather than reached through an unsafe fallback.
+## Data boundary
+
+- The verified GearStock OAuth context supplies the company ID. No sales tool accepts an \`org_id\` or user ID from model input.
+- Every business query uses fixed SQL selected from the \`BUSINESS_QUESTIONS\` allowlist and parameterized values.
+- The ten named business questions all include an explicit \`org_id = $1\` predicate.
+- The normalized primary keys and foreign keys include \`org_id\`, so a child row cannot reference another company's customer, product or order.
+- The staging spreadsheet is also keyed by company. Demo and user-owned data are copied into the intended company explicitly.
+- D1 remains the identity database. Neon holds only business data; the two connection strings and credentials must not be shared.
+
+## Query and connection handling
+
+- The model can choose a named business question, but it cannot send SQL.
+- Date ranges and result limits are validated before the query runs.
+- The Worker uses node-postgres and registers an error listener before connecting.
+- Connections are closed in a \`finally\` block. Transaction helpers roll back on failure.
+- Database connection strings belong in ignored \`.dev.vars\` locally and Wrangler secrets in deployment.
+
+## Known limitation at this step
+
+Step 05 adds application-level company scoping and tenant-inclusive relational keys, but it does not yet provide the database-level forced row-level security boundary. That is the purpose of Step 06. Do not describe Step 05 alone as protected against a missing company predicate.
+
+## Verification still required
+
+- Run both numbered migrations against a fresh, disposable Neon branch.
+- Run the seed script and check the expected company sees the demo sales rows.
+- Run the query tests and verify each named query remains parameterized and company-scoped.
+- Complete the Step 06 RLS and restricted-role tests before treating the database boundary as production-ready.
