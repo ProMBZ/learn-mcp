@@ -21,7 +21,7 @@ describe("Step 09 MCP Apps",()=>{
   expect(result.tools.find(tool=>tool.name==="get_sales_summary")?._meta?.ui).toMatchObject({resourceUri:"ui://gearstock/sales-chart.html"});
   expect(result.tools.find(tool=>tool.name==="open_order_form")?._meta?.ui).toMatchObject({resourceUri:"ui://gearstock/order-form.html"});
  });
- it("serves the bundled order form view",async()=>{
+ it("serves the generated order form view",async()=>{
   const client=await connectClient();const result=await client.readResource({uri:"ui://gearstock/order-form.html"});
   const view=result.contents.find(item=>item.uri==="ui://gearstock/order-form.html");
   expect(view&&"text" in view?view.text:"").toContain("GearStock Order Entry");

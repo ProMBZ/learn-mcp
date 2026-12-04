@@ -29,7 +29,7 @@ The build compiles each React page into a self-contained HTML document, then emb
 
 ## Deployment
 
-Run npm run deploy. It builds the widgets before Wrangler bundles the Worker. Configure the D1, settings KV, shared and enterprise Hyperdrive, and Workers AI bindings copied from Step 08. Set MCP_RESOURCE to this worker's exact HTTPS /mcp URL.
+Run npm run deploy. It builds the widgets before Wrangler bundles the Worker. Configure D1, settings KV, shared and enterprise Hyperdrive, and Workers AI bindings copied from Step 08. Set MCP_RESOURCE to this worker's exact HTTPS /mcp URL.
 
 ## Verification status
 
