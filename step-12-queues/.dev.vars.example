@@ -1,0 +1,3 @@
+BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+AUTH_BASE_URL=http://localhost:8787
+NEON_ADMIN_DATABASE_URL=postgresql://replace-me
