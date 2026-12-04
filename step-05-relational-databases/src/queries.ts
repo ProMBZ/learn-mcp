@@ -80,5 +80,7 @@ export function businessQuestionSql(question: BusinessQuestion): string {
         WHERE o.org_id = $1 AND o.order_date >= $2::date AND o.order_date < $3::date
         GROUP BY o.order_id, o.order_date, o.status, c.customer_name
         ORDER BY o.order_date DESC LIMIT $4`;
+    default:
+      throw new Error("Unsupported business question. Choose one of the named GearStock questions.");
   }
 }
