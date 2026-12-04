@@ -205,9 +205,14 @@ export function createServer(): McpServer {
       mimeType: "text/markdown",
     },
     async (uri, { id }) => {
-      const note = await getNote(id);
+      const resourceId = Array.isArray(id) ? id[0] : id;
+      if (typeof resourceId !== "string" || resourceId.length === 0) {
+        throw new Error("The note resource URI must contain exactly one note ID.");
+      }
+
+      const note = await getNote(resourceId);
       if (!note) {
-        throw new Error("No shop note exists with ID " + id + ".");
+        throw new Error("No shop note exists with ID " + resourceId + ".");
       }
 
       const text = [
