@@ -1,7 +1,7 @@
 CREATE SCHEMA IF NOT EXISTS staging;
 
 CREATE TABLE IF NOT EXISTS staging.flat_sales (
-  source_row INTEGER PRIMARY KEY,
+  source_row INTEGER NOT NULL,
   org_id TEXT NOT NULL,
   order_id TEXT NOT NULL,
   order_date DATE NOT NULL,
