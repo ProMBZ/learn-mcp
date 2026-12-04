@@ -51,10 +51,6 @@ export function registerSalesReportTools(server: McpServer): void {
         periodStart: z.string().date(),
         periodEnd: z.string().date(),
       }),
-      outputSchema: z.object({
-        runId: z.string(),
-        status: z.enum(["queued", "failed", "rejected"]),
-      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -127,7 +123,7 @@ export function registerSalesReportTools(server: McpServer): void {
             {
               type: "text",
               text:
-                "Started sales report "
+                "Started sales report " +
                 runId +
                 " for " +
                 periodStart +

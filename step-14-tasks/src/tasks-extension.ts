@@ -2,7 +2,9 @@ import {
   CLIENT_CAPABILITIES_META_KEY,
   MissingRequiredClientCapabilityError,
   ProtocolError,
+  type CallToolResult,
   type ServerContext,
+  type ServerCapabilities,
 } from "@modelcontextprotocol/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getMcpAuthContext } from "agents/mcp/server";
@@ -56,7 +58,9 @@ function requireTasksCapability(context: ServerContext): void {
 
 function iso(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toISOString() : new Date().toISOString();
+  return Number.isFinite(date.getTime())
+    ? date.toISOString()
+    : new Date().toISOString();
 }
 
 function taskResult(row: ReportRunRecord): Record<string, unknown> {
@@ -75,7 +79,8 @@ function taskResult(row: ReportRunRecord): Record<string, unknown> {
     return {
       ...base,
       status,
-      statusMessage: "Waiting for the report starter to confirm a period longer than one year.",
+      statusMessage:
+        "Waiting for the report starter to confirm a period longer than one year.",
       inputRequests: {
         [REPORT_PERIOD_CONFIRMATION_KEY]: {
           method: "elicitation/create",
@@ -156,14 +161,14 @@ function installTaskHandlers(server: McpServer): void {
     extensions: {
       [TASKS_EXTENSION_ID]: {},
     },
-  });
+  } as ServerCapabilities);
 
   server.server.setRequestHandler(
     "tasks/get",
     { params: z.object({ taskId: z.string().uuid() }) },
     async ({ taskId }, context) => {
       requireTasksCapability(context);
-      const record = await getOwnedReportRun(identity(context), taskId);
+      const record = await getOwnedReportRun(identity(), taskId);
       if (!record) return notFound();
       return taskResult(record);
     },
@@ -171,16 +176,19 @@ function installTaskHandlers(server: McpServer): void {
 
   server.server.setRequestHandler(
     "tasks/update",
-    { params: z.object({ taskId: z.string().uuid() }) },
-    async ({ taskId }, context) => {
+    {
+      params: z.object({
+        taskId: z.string().uuid(),
+        inputResponses: z.record(z.string(), z.unknown()).optional(),
+      }),
+    },
+    async ({ taskId, inputResponses }, context) => {
       requireTasksCapability(context);
-      const user = identity(context);
+      const user = identity();
       const record = await getOwnedReportRun(user, taskId);
       if (!record) return notFound();
 
-      const response = inputResponses?.[
-        REPORT_PERIOD_CONFIRMATION_KEY
-      ] as
+      const response = inputResponses?.[REPORT_PERIOD_CONFIRMATION_KEY] as
         | { action?: unknown; content?: Record<string, unknown> }
         | undefined;
 
@@ -203,7 +211,6 @@ function installTaskHandlers(server: McpServer): void {
         );
       }
 
-      // Unknown or already-satisfied response keys are intentionally ignored.
       return { resultType: "complete" };
     },
   );
@@ -213,7 +220,7 @@ function installTaskHandlers(server: McpServer): void {
     { params: z.object({ taskId: z.string().uuid() }) },
     async ({ taskId }, context) => {
       requireTasksCapability(context);
-      const user = identity(context);
+      const user = identity();
       const record = await getOwnedReportRun(user, taskId);
       if (!record) return notFound();
       await cancelOwnedReportRun(user, taskId, "The task was cancelled by its starter.");
@@ -228,7 +235,7 @@ export function createTaskHandle(
   runId: string,
   createdAt: Date | string,
   lastUpdatedAt: Date | string,
-): Record<string, unknown> {
+): CallToolResult {
   return {
     resultType: "task",
     taskId: runId,
