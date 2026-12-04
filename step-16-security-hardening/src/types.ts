@@ -20,7 +20,7 @@ export interface EventDispatchMessage {
 
 export type BusinessEventName = "order.created" | "sales.threshold_reached";
 
-export interface BusinessEvent {
+export interface BusinessEvent extends Record<string, unknown> {
   eventId: string;
   name: BusinessEventName;
   timestamp: string;
