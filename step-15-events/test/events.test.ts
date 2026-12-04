@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  isEventDispatchMessage,
-  belongsToCompany,
-} from "../src/outbox";
+  validEventDispatchMessage,
+  shouldCountOrderEvent,
+  subscriptionBelongsToCompany,
+} from "../src/event-contract";
 
 const validMessage = {
   tenant: {
@@ -17,16 +18,16 @@ const validMessage = {
 
 describe("event outbox envelope", () => {
   it("accepts a well-formed tenant-scoped event message", () => {
-    expect(isEventDispatchMessage(validMessage)).toBe(true);
+    expect(validEventDispatchMessage(validMessage)).toBe(true);
   });
 
   it("rejects missing tenant context and malformed sequence IDs", () => {
-    expect(isEventDispatchMessage({ ...validMessage, tenant: undefined })).toBe(false);
-    expect(isEventDispatchMessage({ ...validMessage, eventNo: "-1" })).toBe(false);
+    expect(validEventDispatchMessage({ ...validMessage, tenant: undefined })).toBe(false);
+    expect(validEventDispatchMessage({ ...validMessage, eventNo: "-1" })).toBe(false);
   });
 
   it("does not deliver a company's event to another company", () => {
-    expect(belongsToCompany(validMessage.tenant.orgId, "org-a")).toBe(true);
-    expect(belongsToCompany(validMessage.tenant.orgId, "org-b")).toBe(false);
+    expect(subscriptionBelongsToCompany("org-a", "org-a")).toBe(true);
+    expect(subscriptionBelongsToCompany("org-a", "org-b")).toBe(false);
   });
 });

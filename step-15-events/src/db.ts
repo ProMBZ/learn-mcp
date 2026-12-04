@@ -7,7 +7,7 @@ export async function withTenantDatabase<T>(
  operation:(client:Client)=>Promise<T>,
 ):Promise<T>{
  const binding=tenant.tier==="enterprise"?env.HYPERDRIVE_ENTERPRISE:env.HYPERDRIVE_SHARED;
- const client=new Client({connectionString:binding.connectionString,application_name:"gearstock-step-14"});
+ const client=new Client({connectionString:binding.connectionString,application_name:"gearstock-step-15"});
  client.on("error",error=>console.error("Tenant Postgres client error:",error.message));
  await client.connect();
  try{

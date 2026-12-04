@@ -108,7 +108,7 @@ export default {
   if(url.pathname==="/consent"&&request.method==="GET")return consent(request,auth);
   if(url.pathname==="/select-organization"&&request.method==="GET")return organizationPicker(request,auth);
   if(url.pathname==="/invite/accept")return acceptInvitation(request,env,auth);
-  if(url.pathname==="/"&&request.method==="GET")return Response.json({service:"GearStock multi-tenant sales MCP",status:"ok",step:14,mcpEndpoint:"/mcp"});
+  if(url.pathname==="/"&&request.method==="GET")return Response.json({service:"GearStock multi-tenant sales MCP",status:"ok",step:15,mcpEndpoint:"/mcp"});
   if(url.pathname==="/mcp"&&request.method==="POST")return handleMcp(request,env,ctx,auth);
   if(url.pathname==="/mcp")return new Response("MCP endpoint accepts POST only.",{status:405});
   return new Response("Not found",{status:404});

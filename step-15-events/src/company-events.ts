@@ -8,6 +8,7 @@ import type {
 } from "./types";
 import { withTenantDatabase } from "./db";
 import { postSignedWebhook } from "./webhook-security";
+import { shouldCountOrderEvent, subscriptionBelongsToCompany } from "./event-contract";
 
 const SYSTEM_USER_ID = "system:company-events";
 const EVENT_PAGE_SIZE = 50;
@@ -188,7 +189,8 @@ export class CompanyEvents extends DurableObject<Env> {
     }
 
     const seenKey = "seen:" + event.event_id;
-    if (await this.ctx.storage.get<boolean>(seenKey)) {
+    const alreadySeen = await this.ctx.storage.get<boolean>(seenKey);
+    if (!shouldCountOrderEvent(Boolean(alreadySeen))) {
       await this.ctx.storage.setAlarm(Date.now() + 100);
       return json({ accepted: true, duplicate: true });
     }
@@ -384,6 +386,10 @@ export class CompanyEvents extends DurableObject<Env> {
         continue;
       }
       if (!subscription.active) continue;
+      if (!subscriptionBelongsToCompany(subscription.orgId, orgId)) {
+        await this.ctx.storage.delete(key);
+        continue;
+      }
 
       const member = await this.env.AUTH_DB.prepare(
         'SELECT 1 AS member FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1',
@@ -409,6 +415,15 @@ export class CompanyEvents extends DurableObject<Env> {
       for (const row of rows) {
         const eventNo = String(row.event_no);
         if (row.event_name === subscription.name) {
+          const currentMember = await this.env.AUTH_DB.prepare(
+            'SELECT 1 AS member FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1',
+          ).bind(orgId, subscription.userId).first<{ member: number }>();
+          if (!currentMember) {
+            await this.ctx.storage.delete(key);
+            await this.ctx.storage.delete("retry:" + subscription.id + ":" + eventNo);
+            blocked = true;
+            break;
+          }
           const retryKey = "retry:" + subscription.id + ":" + eventNo;
           const retry =
             (await this.ctx.storage.get<DeliveryRetry>(retryKey)) ?? {
@@ -435,7 +450,9 @@ export class CompanyEvents extends DurableObject<Env> {
             body: {
               eventId: String(row.event_id),
               name: row.event_name,
-              timestamp: new Date(row.occurred_at).toISOString(),
+              timestamp: row.occurred_at instanceof Date
+                ? row.occurred_at.toISOString()
+                : new Date(row.occurred_at).toISOString(),
               data,
               cursor: eventNo,
             },
@@ -475,6 +492,10 @@ export class CompanyEvents extends DurableObject<Env> {
         subscription.cursor = eventNo;
         subscription.updatedAt = new Date().toISOString();
         await this.ctx.storage.put(key, subscription);
+        if (!subscription.active) {
+          blocked = true;
+          break;
+        }
       }
 
       if (!blocked && rows.length === EVENT_PAGE_SIZE) {

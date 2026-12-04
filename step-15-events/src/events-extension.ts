@@ -2,7 +2,6 @@ import { env } from "cloudflare:workers";
 import {
   ProtocolError,
   type ServerCapabilities,
-  type ServerContext,
 } from "@modelcontextprotocol/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getMcpAuthContext } from "agents/mcp/server";
@@ -10,7 +9,6 @@ import { z } from "zod";
 import { withTenantDatabase } from "./db";
 import {
   EVENTS_EXTENSION_ID,
-  EVENT_NAMES,
   isBusinessEventName,
   makeEventOccurrence,
   parseEventCursor,
@@ -29,7 +27,7 @@ const MIN_SUBSCRIPTION_TTL_MS = 5 * 60 * 1000;
 
 const eventNameSchema = z.enum(["order.created", "sales.threshold_reached"]);
 
-const descriptors = [
+const descriptors: Array<Record<string, unknown>> = [
   {
     name: "order.created",
     description:
@@ -69,7 +67,7 @@ const descriptors = [
       additionalProperties: false,
     },
   },
-] as const;
+];
 
 function identity(): TenantContext {
   const value = getMcpAuthContext()?.props as TenantContext | undefined;
@@ -208,7 +206,12 @@ export function registerEventsExtension(server: McpServer): void {
       if (!isBusinessEventName(name)) schemaError("Unknown event name.");
       const user = identity();
       const latest = await latestEventCursor(user);
-      const parsed = parseEventCursor(suppliedCursor);
+      let parsed: number | null;
+      try {
+        parsed = parseEventCursor(suppliedCursor);
+      } catch {
+        schemaError("Event cursor must be a non-negative integer string.");
+      }
       if (parsed === null) {
         return {
           resultType: "complete",
@@ -300,7 +303,12 @@ export function registerEventsExtension(server: McpServer): void {
       }
 
       const latest = await latestEventCursor(user);
-      const parsedCursor = parseEventCursor(suppliedCursor);
+      let parsedCursor: number | null;
+      try {
+        parsedCursor = parseEventCursor(suppliedCursor);
+      } catch {
+        schemaError("Event cursor must be a non-negative integer string.");
+      }
       const cursor = parsedCursor === null ? latest : parsedCursor;
       if (cursor > latest) schemaError("Event cursor is ahead of this company's event log.");
       const replay = await applyReplayFloor(user, cursor, maxAgeMs);
@@ -372,11 +380,14 @@ export function registerEventsExtension(server: McpServer): void {
       );
       const doId = env.COMPANY_EVENTS.idFromName("org:" + user.orgId);
       const stub = env.COMPANY_EVENTS.get(doId);
-      await stub.fetch("https://company-events.internal/unsubscribe", {
+      const response = await stub.fetch("https://company-events.internal/unsubscribe", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ orgId: user.orgId, userId: user.userId, id }),
       });
+      if (!response.ok) {
+        throw new ProtocolError(-32603, "Could not remove the webhook subscription.");
+      }
       return { resultType: "complete" };
     },
   );

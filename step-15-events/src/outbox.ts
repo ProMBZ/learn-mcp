@@ -65,13 +65,6 @@ export function isEventDispatchMessage(value: unknown): value is EventDispatchMe
   );
 }
 
-export function belongsToCompany(
-  message: EventDispatchMessage,
-  orgId: string,
-): boolean {
-  return message.tenant.orgId === orgId;
-}
-
 export async function publishPendingEvents(env: Env): Promise<void> {
   const tenantResult = await env.AUTH_DB.prepare(
     "SELECT o.id AS org_id, COALESCE(t.tier,'shared') AS tier " +

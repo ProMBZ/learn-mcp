@@ -29,7 +29,6 @@ export function makeEventOccurrence(input: {
   data: Record<string, unknown>;
 }): BusinessEvent {
   return {
-    eventNo: String(input.eventNo),
     eventId: input.eventId,
     name: input.name,
     timestamp: input.timestamp instanceof Date
