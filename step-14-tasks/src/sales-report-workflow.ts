@@ -437,6 +437,17 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<
           }
 
           const published = await withTenantDatabase(finalContext, async (client) => {
+            await client.query("BEGIN");
+            try {
+              const locked = await client.query(
+                "SELECT status FROM public.report_runs WHERE org_id=$1 AND run_id=$2 AND started_by=$3 FOR UPDATE",
+                [params.tenant.orgId, params.runId, params.tenant.userId],
+              );
+              if (!locked.rowCount || locked.rows[0].status !== "awaiting_approval") {
+                await client.query("ROLLBACK");
+                throw new Error("Report approval is no longer active; the report was cancelled or already completed.");
+              }
+
             const existing = await client.query(
               "SELECT report_id FROM public.sales_reports WHERE org_id=$1 AND run_id=$2",
               [params.tenant.orgId, params.runId],
@@ -484,7 +495,16 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<
               "UPDATE public.report_runs SET status='published',stage='published',report_id=$3,approved_by=$4,error_message=NULL,updated_at=now() WHERE org_id=$1 AND run_id=$2",
               [params.tenant.orgId, params.runId, resolvedId, approvalPayload.approverUserId],
             );
+            await client.query("COMMIT");
             return resolvedId;
+            } catch (error) {
+              try {
+                await client.query("ROLLBACK");
+              } catch {
+                // Preserve the original publication error.
+              }
+              throw error;
+            }
           });
 
           return {

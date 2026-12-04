@@ -5,6 +5,7 @@ import {
   type ServerContext,
 } from "@modelcontextprotocol/server";
 import type { McpServer } from "@modelcontextprotocol/server";
+import { getMcpAuthContext } from "agents/mcp/server";
 import { z } from "zod";
 import {
   getOwnedReportRun,
@@ -20,8 +21,8 @@ export const TASKS_EXTENSION_ID = "io.modelcontextprotocol/tasks";
 const TASK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const POLL_INTERVAL_MS = 2500;
 
-function identity(context: ServerContext): TenantContext {
-  const user = context.authInfo?.extra as TenantContext | undefined;
+function identity(): TenantContext {
+  const user = getMcpAuthContext()?.props as TenantContext | undefined;
   if (!user?.userId || !user.orgId) {
     throw new ProtocolError(-32602, "Missing verified GearStock identity.");
   }
@@ -177,7 +178,7 @@ function installTaskHandlers(server: McpServer): void {
       const record = await getOwnedReportRun(user, taskId);
       if (!record) return notFound();
 
-      const response = context.mcpReq.inputResponses?.[
+      const response = inputResponses?.[
         REPORT_PERIOD_CONFIRMATION_KEY
       ] as
         | { action?: unknown; content?: Record<string, unknown> }

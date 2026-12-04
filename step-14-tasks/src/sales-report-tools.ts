@@ -119,7 +119,7 @@ export function registerSalesReportTools(server: McpServer): void {
             runId,
             record?.created_at ?? now,
             record?.updated_at ?? now,
-          ) as never;
+          );
         }
 
         return {
