@@ -74,3 +74,31 @@ export function buildAuditRecord(input:{
   occurredAt:new Date().toISOString(),durationMs:Math.max(0,Math.min(600000,Math.round(input.durationMs))),
   outcome:input.outcome,errorType:input.errorType??null};
 }
+
+const UNTRUSTED_TEXT_KEYS = new Set([
+  "name",
+  "title",
+  "description",
+  "text",
+  "content",
+  "customerName",
+  "productName",
+  "preferredSupplierTerms",
+  "supplierTerms",
+  "note",
+  "label",
+]);
+
+export function markUntrustedBusinessFields(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(markUntrustedBusinessFields);
+  if (typeof value !== "object" || value === null) return value;
+  const result: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (typeof item === "string" && UNTRUSTED_TEXT_KEYS.has(key)) {
+      result[key] = markUntrustedBusinessText(item);
+    } else {
+      result[key] = markUntrustedBusinessFields(item);
+    }
+  }
+  return result;
+}

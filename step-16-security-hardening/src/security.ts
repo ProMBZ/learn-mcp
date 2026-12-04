@@ -7,7 +7,7 @@ import {
 import {z} from "zod";
 import {tenantObjectName} from "./tenant";
 import type {TenantContext} from "./types";
-import {buildAuditRecord,canExecuteWithRole,confirmationStateMatches,getActionPolicy,hashConfirmationArguments,requiredScopeForTool,type ConfirmationStateLike} from "./security-utils";
+import {buildAuditRecord,canExecuteWithRole,confirmationStateMatches,getActionPolicy,hashConfirmationArguments,markUntrustedBusinessFields,requiredScopeForTool,type ConfirmationStateLike} from "./security-utils";
 
 interface ConfirmationState extends ConfirmationStateLike {}
 interface ConfirmationInput {
@@ -174,7 +174,7 @@ export function installToolSecurity(server:McpServer,tenant:TenantContext,securi
     const result=await callback(...callbackArgs);
     if(typeof result==="object"&&result!==null&&"resultType" in result&&result.resultType==="input_required")outcome="input_required";
     else if(typeof result==="object"&&result!==null&&"isError" in result&&result.isError===true)outcome="error";
-    return result;
+    return markUntrustedBusinessFields(result);
    }catch(error){outcome="thrown";errorType=error instanceof Error?error.name:"unknown";throw error;}
    finally{await storeAudit({tenant,toolName:name,durationMs:Date.now()-started,outcome,errorType});}
   };

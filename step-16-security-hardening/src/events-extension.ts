@@ -14,6 +14,7 @@ import {
   parseEventCursor,
 } from "./event-contract";
 import { validatePublicHttpsWebhookUrl, isValidWebhookSecret } from "./webhook-security";
+import { markUntrustedBusinessFields } from "./security-utils";
 import type {
   BusinessEventName,
   TenantContext,
@@ -160,7 +161,7 @@ function eventData(value: unknown): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return {};
   }
-  return value as Record<string, unknown>;
+  return markUntrustedBusinessFields(value) as Record<string, unknown>;
 }
 
 function schemaError(message: string): never {

@@ -56,3 +56,16 @@ Generate a random 32-byte HMAC key and keep it out of Git:
 For local development, set REQUEST_STATE_HMAC_SECRET in .dev.vars. For deployment, run `npx wrangler secret put REQUEST_STATE_HMAC_SECRET` and paste the same generated value. Every Step 16 Worker instance must use the same key.
 
 Run `npx auth generate` to generate the Better Auth base D1 migration, then apply the committed `migrations/0002_security.sql`. It creates the one-time confirmation store and metadata-only audit log. Do not write access tokens, confirmation tokens, CSV contents or emails into the audit table.
+
+
+## Step 16 security setup
+
+Generate a random 32-byte HMAC key and keep it out of Git:
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+For local development, set `REQUEST_STATE_HMAC_SECRET` in `.dev.vars`. For deployment, run `npx wrangler secret put REQUEST_STATE_HMAC_SECRET` and paste the same generated value. Every Step 16 Worker instance must use the same key.
+
+Run `npx auth generate` to create the Better Auth base D1 migration, then apply the committed `migrations/0002_security.sql`. It creates the one-time confirmation store and metadata-only audit log. Do not write access tokens, confirmation tokens, CSV contents or emails into the audit table.

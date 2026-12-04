@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { markUntrustedBusinessFields } from "./security-utils";
 import {
   CLIENT_CAPABILITIES_META_KEY,
   MissingRequiredClientCapabilityError,
@@ -169,6 +170,10 @@ function installTaskHandlers(server: McpServer): void {
     { params: z.object({ taskId: z.string().uuid() }) },
     async ({ taskId }, context) => {
       requireTasksCapability(context);
+      const scopes = context.http?.authInfo?.scopes ?? [];
+      if (!scopes.includes("mcp:write")) {
+        throw new ProtocolError(-32602, "The mcp:write scope is required to update a Task.");
+      }
       const user = identity();
       const currentMember = await env.AUTH_DB.prepare(
         'SELECT 1 AS member FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1',
@@ -176,7 +181,7 @@ function installTaskHandlers(server: McpServer): void {
       if (!currentMember) return notFound();
       const record = await getOwnedReportRun(user, taskId);
       if (!record) return notFound();
-      return taskResult(record);
+      return markUntrustedBusinessFields(taskResult(record)) as ReturnType<typeof taskResult>;
     },
   );
 
@@ -230,7 +235,7 @@ function installTaskHandlers(server: McpServer): void {
     { params: z.object({ taskId: z.string().uuid() }) },
     async ({ taskId }, context) => {
       requireTasksCapability(context);
-      throw new ProtocolError(-32602, "Task cancellation requires confirmation. Use the cancel_sales_report tool so the action is confirmed and consumed once.");
+      throw new ProtocolError(-32602, "Task " + taskId + " cannot be cancelled directly. Use the cancel_sales_report tool so the action is confirmed and consumed once.");
     },
   );
 }
