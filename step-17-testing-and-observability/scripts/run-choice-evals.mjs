@@ -2,6 +2,7 @@ import "dotenv/config";
 import { config as loadDotEnv } from "dotenv";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 loadDotEnv({ path: ".dev.vars", override: false });
 
@@ -118,7 +119,7 @@ const summary = {
   results,
 };
 const destination = new URL("../evals/results/latest.json", import.meta.url);
-await mkdir(dirname(destination.pathname), { recursive: true });
+await mkdir(dirname(fileURLToPath(destination)), { recursive: true });
 await writeFile(destination, JSON.stringify(summary, null, 2) + "\n", { mode: 0o600 });
 console.log("Choice-only evaluation: " + summary.passed + "/" + summary.caseCount + " passed.");
 if (summary.failed > 0) process.exitCode = 1;

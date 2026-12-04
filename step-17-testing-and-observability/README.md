@@ -83,10 +83,10 @@ A test suite (unit, integration and isolation tests), an `evals/` folder with 30
 
 Every step is built with **Claude in a thread of your bootcamp's Claude project**, working on your local clone (see [How we work](../README.md#how-we-work-local-first-human-in-the-loop)). Follow the instructions in order and paste each prompt into the thread. Read what Claude proposes before you approve it, because understanding the code is the point. Claude never commits or pushes: you review the changes, then commit and push them in GitHub Desktop. The prompts use Anthropic's `build-mcp-server` and `build-mcp-app` skills (see [Built-in skills](../README.md#built-in-skills)).
 
-**1. Start a new thread for this step in your bootcamp's Claude project, then copy your step 16 code into `step-17-testing-and-observability/`.**
+**1. Start a new thread for this step in your bootcamp's Claude project, then review the Step 17 copy already in the folder.**
 
 ```text
-Copy my step-16 code into step-17-testing-and-observability/ and set it up as a new step by following "Copying a step" in AGENTS.md, so it deploys as learn-mcp-step-17 with its own resources and my earlier steps keep working while they are graded. Before you create anything, list what you will copy, rename and create, and tell me anything I have to do by hand.
+Review the code already in step-17-testing-and-observability/. It was copied from Step 16 as an isolated deployment, so do not copy it again. Compare its Worker, D1, KV, Hyperdrive, Durable Object, Queue and Workflow names with Step 16; identify any remaining Step 16 names, broken imports or config mismatches. List any manual Cloudflare and Neon resources I must create before changing code.
 ```
 
 **2. Switch to plan mode and plan the testing.**

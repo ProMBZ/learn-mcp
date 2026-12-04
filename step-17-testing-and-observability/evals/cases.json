@@ -168,12 +168,6 @@
     "expectedWidget": null
   },
   {
-    "id": "sales-07",
-    "prompt": "Summarize the top-selling items and their revenue.",
-    "expectedTool": "get_sales_summary",
-    "expectedWidget": "ui://gearstock/sales-chart.html"
-  },
-  {
     "id": "policy-05",
     "prompt": "Find the company's rules for credit terms and purchasing approvals.",
     "expectedTool": "search_sales_policy",

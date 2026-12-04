@@ -2,18 +2,25 @@
 
 Live MCP URL: NOT DEPLOYED
 
-No Step 17 Worker has been deployed from this commit. Replace this line with the live `/mcp` URL after provisioning isolated Step 17 resources and completing manual verification.
+No Step 17 Worker has been deployed from this commit. Replace this line with the live /mcp URL after creating the isolated Step 17 resources and completing the two-client test.
 
 ## Verification record
 
-- Source branch: `build/gearstock-mcp`
+- Source branch: build/gearstock-mcp
 - Local typecheck: pending
 - Vitest: pending
-- D1/Neon migrations: pending
+- Architecture check: pending local run
+- Architecture negative self-test: pending local run
+- 30-case model choice evaluation: not run
 - Two-company tenant matrix: pending
-- Wrong-audience token check: pending
-- Confirmation replay checks: pending
 - Claude and ChatGPT client checks: pending
+- Cloudflare Logs and Traces manual inspection: pending
+
+## Required local proof
+
+Run npm run architecture:check and npm run architecture:self-test from this folder. The self-test adds a temporary source file with a forbidden direct pg import, checks that the guard rejects it, then removes the file. Record the output here after running it locally.
+
+Run npm run evals:check to validate the 30 synthetic cases. npm run evals requires a short-lived read-only staging token, an Anthropic API key and a current model in local .dev.vars. It calls tools/list only and asks the model to select a read-only tool; it does not execute selected tools.
 
 ## Reflection
 
