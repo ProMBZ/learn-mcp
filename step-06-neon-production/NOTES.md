@@ -1,0 +1,59 @@
+Live MCP URL: pending deployment
+
+# Step 06: Production Data Tools on Neon
+
+## Goal
+
+Use Hyperdrive, enforce forced row-level security, and add safe pagination and transactional order creation.
+
+## Implementation
+
+- Worker: learn-mcp-step-06
+- Runtime database driver: node-postgres (pg) over Hyperdrive
+- App role: gearstock_app, not a table owner and not BYPASSRLS
+- RLS: enabled and forced on all normalized sales tables and staging.flat_sales
+- Tenant context: set_config('app.tenant_id', orgId, true) inside each transaction
+- Tools: list_orders, get_sales_summary and create_order
+- RLS matrix: test/data-matrix.ts uses a real disposable Neon branch
+
+## Setup
+
+1. Create a separate Neon branch for Step 06.
+2. Set NEON_ADMIN_DATABASE_URL in the ignored .dev.vars file for schema migrations.
+3. Run db/ROLE-SETUP.sql in the Neon SQL editor, replacing the password.
+4. Run npm run db:migrate, then seed your company with npm run db:seed -- <org-id>.
+5. Create Hyperdrive with the gearstock_app connection string and put its ID in wrangler.jsonc.
+6. Set TEST_DATABASE_URL to the least-privilege app role on a disposable test branch.
+
+## Local verification
+
+\`\`\`powershell
+npm install
+npm run typecheck
+npm test
+npm run test:matrix
+npm run dev
+\`\`\`
+
+## Verification status
+
+Implementation committed; not yet installed, typechecked, tested against Neon, deployed or connected to clients. Run the RLS matrix with the restricted role, not a database owner connection.
+
+| Check | Status |
+| --- | --- |
+| Code committed | Complete |
+| Neon branch and role configured | Pending |
+| RLS migration applied | Pending |
+| Hyperdrive ID configured | Pending |
+| npm install/typecheck/tests | Pending |
+| RLS data matrix | Pending |
+| Claude connection | Pending |
+| ChatGPT connection | Deferred |
+
+## Reflection
+
+Complete in your own words after the RLS tests and client checks:
+
+- What I learned:
+- What was hard and how I got past it:
+- What I will learn next on my own:
