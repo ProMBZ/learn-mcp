@@ -73,7 +73,7 @@ async function main():Promise<void>{
   const offset=entries.length;
   for(let i=0;i<productDescriptions.length;i+=1){
    const [productId,name,description]=productDescriptions[i];
-   await client.query("UPDATE products SET product_name=$3,description=$4,description_embedding=$5::vector WHERE org_id='demo-org' AND product_id=$2",
+   await client.query("UPDATE products SET product_name=$3,description=$4,description_embedding=$5::vector WHERE org_id=$1 AND product_id=$2",
     ["demo-org",productId,name,description,literal(vectors[offset+i])]);
   }
   await client.query("COMMIT");
