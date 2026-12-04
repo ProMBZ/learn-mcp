@@ -1,15 +1,12 @@
 import { env } from "cloudflare:workers";
 import { runInDurableObject } from "cloudflare:test";
+import type { UserState } from "../src/user-state";
 import { describe, expect, it } from "vitest";
-
-type UserStateFetcher = {
-  fetch(request: Request): Promise<Response>;
-};
 
 type CallResult = { status: number; body: unknown };
 
 async function call(
-  instance: UserStateFetcher,
+  instance: UserState,
   path: string,
   body: unknown = {},
 ): Promise<CallResult> {
@@ -32,7 +29,7 @@ describe("Step 11 Durable Object user state", () => {
     const unique = "test:" + crypto.randomUUID();
     const stub = env.USER_STATE.get(env.USER_STATE.idFromName(unique));
 
-    const result = await runInDurableObject(stub, async (instance) => {
+    const result = await runInDurableObject(stub, async (instance: UserState) => {
       const added = await call(instance, "/draft/add", {
         customerId: "cust-1",
         productId: "prod-1",
@@ -76,7 +73,7 @@ describe("Step 11 Durable Object user state", () => {
       env.USER_STATE.idFromName("customer:" + crypto.randomUUID()),
     );
 
-    const result = await runInDurableObject(stub, async (instance) => {
+    const result = await runInDurableObject(stub, async (instance: UserState) => {
       const first = await call(instance, "/draft/add", {
         customerId: "cust-a",
         productId: "prod-a",
@@ -99,7 +96,7 @@ describe("Step 11 Durable Object user state", () => {
       env.USER_STATE.idFromName("rate:" + crypto.randomUUID()),
     );
 
-    const result = await runInDurableObject(stub, async (instance) => {
+    const result = await runInDurableObject(stub, async (instance: UserState) => {
       const calls: CallResult[] = [];
       for (let i = 0; i < 3; i += 1) {
         calls.push(
