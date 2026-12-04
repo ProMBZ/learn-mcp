@@ -1,0 +1,188 @@
+[
+  {
+    "id": "orders-01",
+    "prompt": "Show me the latest orders from this shop.",
+    "expectedTool": "list_orders",
+    "expectedWidget": "ui://gearstock/orders.html"
+  },
+  {
+    "id": "orders-02",
+    "prompt": "Only show open orders from the last few days.",
+    "expectedTool": "list_orders",
+    "expectedWidget": "ui://gearstock/orders.html"
+  },
+  {
+    "id": "orders-03",
+    "prompt": "Find cancelled orders for review.",
+    "expectedTool": "list_orders",
+    "expectedWidget": "ui://gearstock/orders.html"
+  },
+  {
+    "id": "orders-04",
+    "prompt": "Show recent orders and the next page cursor.",
+    "expectedTool": "list_orders",
+    "expectedWidget": "ui://gearstock/orders.html"
+  },
+  {
+    "id": "sales-01",
+    "prompt": "How much did we sell this month?",
+    "expectedTool": "get_sales_summary",
+    "expectedWidget": "ui://gearstock/sales-chart.html"
+  },
+  {
+    "id": "sales-02",
+    "prompt": "Show our sales trend by month for this year.",
+    "expectedTool": "get_sales_summary",
+    "expectedWidget": "ui://gearstock/sales-chart.html"
+  },
+  {
+    "id": "sales-03",
+    "prompt": "Which products generated the most revenue?",
+    "expectedTool": "get_sales_summary",
+    "expectedWidget": "ui://gearstock/sales-chart.html"
+  },
+  {
+    "id": "sales-04",
+    "prompt": "Which customers bought the most from us?",
+    "expectedTool": "get_sales_summary",
+    "expectedWidget": "ui://gearstock/sales-chart.html"
+  },
+  {
+    "id": "sales-05",
+    "prompt": "Compare revenue across the last three months.",
+    "expectedTool": "get_sales_summary",
+    "expectedWidget": "ui://gearstock/sales-chart.html"
+  },
+  {
+    "id": "sales-06",
+    "prompt": "Break down sales by order status.",
+    "expectedTool": "get_sales_summary",
+    "expectedWidget": "ui://gearstock/sales-chart.html"
+  },
+  {
+    "id": "products-01",
+    "prompt": "Find brake pads that fit a typical sedan.",
+    "expectedTool": "find_products",
+    "expectedWidget": null
+  },
+  {
+    "id": "products-02",
+    "prompt": "Search the catalogue for an alternator.",
+    "expectedTool": "find_products",
+    "expectedWidget": null
+  },
+  {
+    "id": "products-03",
+    "prompt": "I need an oil filter. What products do we stock?",
+    "expectedTool": "find_products",
+    "expectedWidget": null
+  },
+  {
+    "id": "products-04",
+    "prompt": "Find a replacement starter motor by description.",
+    "expectedTool": "find_products",
+    "expectedWidget": null
+  },
+  {
+    "id": "policy-01",
+    "prompt": "What is our policy on customer returns?",
+    "expectedTool": "search_sales_policy",
+    "expectedWidget": null
+  },
+  {
+    "id": "policy-02",
+    "prompt": "Search the warranty policy for the coverage period.",
+    "expectedTool": "search_sales_policy",
+    "expectedWidget": null
+  },
+  {
+    "id": "policy-03",
+    "prompt": "What are our preferred supplier payment terms?",
+    "expectedTool": "search_sales_policy",
+    "expectedWidget": null
+  },
+  {
+    "id": "policy-04",
+    "prompt": "Does the company allow discounts above the normal limit?",
+    "expectedTool": "search_sales_policy",
+    "expectedWidget": null
+  },
+  {
+    "id": "company-01",
+    "prompt": "Show the current company's currency and sales threshold.",
+    "expectedTool": "get_company_settings",
+    "expectedWidget": null
+  },
+  {
+    "id": "company-02",
+    "prompt": "What fiscal month does our financial year start?",
+    "expectedTool": "get_company_settings",
+    "expectedWidget": null
+  },
+  {
+    "id": "company-03",
+    "prompt": "Which GearStock companies can I access?",
+    "expectedTool": "list_my_companies",
+    "expectedWidget": null
+  },
+  {
+    "id": "draft-01",
+    "prompt": "Show my current order draft.",
+    "expectedTool": "view_order_draft",
+    "expectedWidget": null
+  },
+  {
+    "id": "draft-02",
+    "prompt": "What products and quantities have I put in the draft?",
+    "expectedTool": "view_order_draft",
+    "expectedWidget": null
+  },
+  {
+    "id": "imports-01",
+    "prompt": "Check the status of import 45df7e15-5408-4a9a-a77f-1a52a0ed7ac1.",
+    "expectedTool": "get_import_status",
+    "expectedWidget": null
+  },
+  {
+    "id": "reports-01",
+    "prompt": "Check the status of report 45df7e15-5408-4a9a-a77f-1a52a0ed7ac1.",
+    "expectedTool": "get_report_status",
+    "expectedWidget": "ui://gearstock/task-status.html"
+  },
+  {
+    "id": "events-01",
+    "prompt": "What business events happened recently?",
+    "expectedTool": "list_recent_events",
+    "expectedWidget": null
+  },
+  {
+    "id": "events-02",
+    "prompt": "Did we create any new orders recently?",
+    "expectedTool": "list_recent_events",
+    "expectedWidget": null
+  },
+  {
+    "id": "events-03",
+    "prompt": "Has the monthly sales threshold been reached?",
+    "expectedTool": "list_recent_events",
+    "expectedWidget": null
+  },
+  {
+    "id": "sales-07",
+    "prompt": "Summarize the top-selling items and their revenue.",
+    "expectedTool": "get_sales_summary",
+    "expectedWidget": "ui://gearstock/sales-chart.html"
+  },
+  {
+    "id": "policy-05",
+    "prompt": "Find the company's rules for credit terms and purchasing approvals.",
+    "expectedTool": "search_sales_policy",
+    "expectedWidget": null
+  },
+  {
+    "id": "orders-05",
+    "prompt": "List recent company orders and their current status.",
+    "expectedTool": "list_orders",
+    "expectedWidget": "ui://gearstock/orders.html"
+  }
+]
