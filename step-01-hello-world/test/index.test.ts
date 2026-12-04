@@ -1,5 +1,5 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { SELF } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it } from "vitest";
 
 const clients: Client[] = [];
@@ -15,7 +15,7 @@ async function connectTestClient(): Promise<Client> {
     {
       // Route real MCP client requests through the deployed Worker entrypoint
       // running in Miniflare. This exercises the actual /mcp route.
-      fetch: (input, init) => SELF.fetch(new Request(input, init)),
+      fetch: (input, init) => exports.default.fetch(input, init),
     },
   );
 
@@ -31,7 +31,7 @@ afterEach(async () => {
 
 describe("Step 01 remote MCP Worker", () => {
   it("exposes a lightweight health endpoint", async () => {
-    const response = await SELF.fetch("http://localhost/");
+    const response = await exports.default.fetch("http://localhost/");
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       service: "Stockroom Hello World MCP",
