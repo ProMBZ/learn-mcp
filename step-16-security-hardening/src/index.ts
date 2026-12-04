@@ -4,6 +4,7 @@ import {createMcpHandler} from "agents/mcp/server";
 import {createAuth} from "./auth";
 import {consentPage,errorPage,organizationPickerPage,signInPage} from "./pages";
 import {createServer} from "./server";
+import {tokenClaimsMatchResource} from "./security-utils";
 export {UserState} from "./user-state";
 export {SalesReportWorkflow} from "./sales-report-workflow";
 export {CompanyEvents} from "./company-events";
@@ -66,35 +67,39 @@ async function acceptInvitation(request:Request,env:Env,auth:ReturnType<typeof c
   if((results[0]?.meta.changes??0)!==1)return Response.json({error:"The invitation is expired, already used, or does not match your verified email address."},{status:400});
   return Response.json({accepted:true});
  }catch(error){
-  console.error("Invitation acceptance failed:",error instanceof Error?error.message:"unknown error");
+  console.error("Invitation acceptance failed:",error instanceof Error?error.name:"unknown error");
   return Response.json({error:"Could not accept this invitation."},{status:500});
  }
 }
 async function handleMcp(request:Request,env:Env,ctx:ExecutionContext,auth:ReturnType<typeof createAuth>):Promise<Response>{
+ const authContext=await auth.$context;
+ const expectedIssuer=authContext.baseURL;
+ if(!expectedIssuer)return Response.json({error:"The authorization server issuer is not configured."},{status:500});
  const handler=requireMcpAuth(auth,async(incoming,claims)=>{
+  if(!tokenClaimsMatchResource(claims,expectedIssuer,env.MCP_RESOURCE,Math.floor(Date.now()/1000))){
+   return Response.json({error:"Access token issuer, audience or expiry is not valid for this GearStock MCP server."},{status:401});
+  }
   const userId=typeof claims.sub==="string"?claims.sub:"";
   const orgClaim=claims[ORG_CLAIM];
   const orgId=typeof orgClaim==="string"?orgClaim:"";
   if(!userId||!orgId)return Response.json({error:"Access token is missing its verified user or company claim."},{status:403});
-  const member=await env.AUTH_DB.prepare(
-   'SELECT role FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1'
-  ).bind(orgId,userId).first<{role:string}>();
+  const member=await env.AUTH_DB.prepare('SELECT role FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1').bind(orgId,userId).first<{role:string}>();
   if(!member)return Response.json({error:"You are no longer a member of the selected GearStock company."},{status:403});
-  const tierRow=await env.AUTH_DB.prepare(
-   "SELECT tier FROM gearstock_tenant_tiers WHERE org_id=?1"
-  ).bind(orgId).first<{tier:string}>();
+  const tierRow=await env.AUTH_DB.prepare("SELECT tier FROM gearstock_tenant_tiers WHERE org_id=?1").bind(orgId).first<{tier:string}>();
   const tier=tierRow?.tier==="enterprise"?"enterprise":"shared";
   const role=member.role==="owner"||member.role==="admin"?member.role:"member";
   const props:TenantContext={userId,orgId,role,tier,requestId:incoming.headers.get("cf-ray")??crypto.randomUUID()};
-  const mcp=createMcpHandler(createServer,{route:"/mcp",legacy:"reject",authContext: { props: { ...props } }});
+  const mcp=createMcpHandler(()=>createServer(props),{route:"/mcp",legacy:"reject",authContext:{props}});
   return mcp(incoming,env,ctx);
  },{
   resource:env.MCP_RESOURCE,
+  issuer:expectedIssuer,
   requiredScopes:["mcp:read"],
   challengeScopes:["openid","profile","mcp:read"]
  });
  return handler(request);
 }
+
 async function hashToken(token:string):Promise<string>{
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
  return Array.from(new Uint8Array(digest)).map(v=>v.toString(16).padStart(2,"0")).join("");
@@ -108,7 +113,7 @@ export default {
   if(url.pathname==="/consent"&&request.method==="GET")return consent(request,auth);
   if(url.pathname==="/select-organization"&&request.method==="GET")return organizationPicker(request,auth);
   if(url.pathname==="/invite/accept")return acceptInvitation(request,env,auth);
-  if(url.pathname==="/"&&request.method==="GET")return Response.json({service:"GearStock multi-tenant sales MCP",status:"ok",step:15,mcpEndpoint:"/mcp"});
+  if(url.pathname==="/"&&request.method==="GET")return Response.json({service:"GearStock multi-tenant sales MCP",status:"ok",step:16,mcpEndpoint:"/mcp"});
   if(url.pathname==="/mcp"&&request.method==="POST")return handleMcp(request,env,ctx,auth);
   if(url.pathname==="/mcp")return new Response("MCP endpoint accepts POST only.",{status:405});
   return new Response("Not found",{status:404});

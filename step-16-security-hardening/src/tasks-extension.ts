@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import {
   CLIENT_CAPABILITIES_META_KEY,
   MissingRequiredClientCapabilityError,
@@ -168,7 +169,12 @@ function installTaskHandlers(server: McpServer): void {
     { params: z.object({ taskId: z.string().uuid() }) },
     async ({ taskId }, context) => {
       requireTasksCapability(context);
-      const record = await getOwnedReportRun(identity(), taskId);
+      const user = identity();
+      const currentMember = await env.AUTH_DB.prepare(
+        'SELECT 1 AS member FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1',
+      ).bind(user.orgId,user.userId).first<{member:number}>();
+      if (!currentMember) return notFound();
+      const record = await getOwnedReportRun(user, taskId);
       if (!record) return notFound();
       return taskResult(record);
     },
@@ -185,6 +191,10 @@ function installTaskHandlers(server: McpServer): void {
     async ({ taskId, inputResponses }, context) => {
       requireTasksCapability(context);
       const user = identity();
+      const currentMember = await env.AUTH_DB.prepare(
+        'SELECT 1 AS member FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1',
+      ).bind(user.orgId,user.userId).first<{member:number}>();
+      if (!currentMember) return notFound();
       const record = await getOwnedReportRun(user, taskId);
       if (!record) return notFound();
 
@@ -220,11 +230,7 @@ function installTaskHandlers(server: McpServer): void {
     { params: z.object({ taskId: z.string().uuid() }) },
     async ({ taskId }, context) => {
       requireTasksCapability(context);
-      const user = identity();
-      const record = await getOwnedReportRun(user, taskId);
-      if (!record) return notFound();
-      await cancelOwnedReportRun(user, taskId, "The task was cancelled by its starter.");
-      return { resultType: "complete" };
+      throw new ProtocolError(-32602, "Task cancellation requires confirmation. Use the cancel_sales_report tool so the action is confirmed and consumed once.");
     },
   );
 }

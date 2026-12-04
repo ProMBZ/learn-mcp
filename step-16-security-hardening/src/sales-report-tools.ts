@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { McpServer } from "@modelcontextprotocol/server";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { TASK_STATUS_WIDGET_HTML } from "./generated/widgets";
-import { confirmOwnedReportPeriod, getOwnedReportRun } from "./report-task-store";
+import { cancelOwnedReportRun, confirmOwnedReportPeriod, getOwnedReportRun } from "./report-task-store";
 import { createTaskHandle, supportsTasksCapability } from "./tasks-extension";
 import type { ServerContext } from "@modelcontextprotocol/server";
 import { getMcpAuthContext } from "agents/mcp/server";
@@ -380,4 +380,25 @@ export function registerSalesReportTools(server: McpServer): void {
       }
     },
   );
+  server.registerTool(
+    "cancel_sales_report",
+    {
+      title:"Cancel my sales report",
+      description:"Cancel a sales report run started by you in the selected company. This action requires a separate confirmation and cannot cancel another user report.",
+      inputSchema:z.object({runId:z.string().uuid()}),
+      outputSchema:z.object({cancelled:z.boolean(),runId:z.string().uuid(),status:z.enum(["cancelled","already_finished","not_found"])}),
+      annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}
+    },
+    async({runId})=>{
+      const user=identity();
+      try{
+        const outcome=await cancelOwnedReportRun(user,runId,"The report was cancelled by its starter after explicit confirmation.");
+        return {content:[{type:"text",text:outcome==="cancelled"?"Cancelled your sales report "+runId+".":outcome==="already_finished"?"That report has already finished; no cancellation was needed.":"That report was not found among reports you started in this company."}],
+          structuredContent:{cancelled:outcome==="cancelled",runId,status:outcome}};
+      }catch{
+        return failure("Could not cancel the sales report. No additional action was taken.",{cancelled:false,runId,status:"not_found"});
+      }
+    }
+  );
+
 }

@@ -1,27 +1,27 @@
-# Step 15 resource setup
+# Step 16 resource setup
 
-Step 15 is a separate deployment with its own D1, Neon branch, Hyperdrive, KV, Durable Object namespace, Queues and Worker.
+Step 16 is a separate deployment with its own D1, Neon branch, Hyperdrive, KV, Durable Object namespace, Queues and Worker.
 
 ## Cloudflare resources
 
 Create a D1 database and a new Settings KV namespace using the names in `wrangler.jsonc`. Create the two order import queues, the Events dispatch queue and its dead-letter queue:
 
 ```powershell
-npx wrangler d1 create gearstock-auth-step-15
-npx wrangler kv namespace create gearstock-settings-step-15
-npx wrangler queues create learn-mcp-step-15-order-imports
-npx wrangler queues create learn-mcp-step-15-order-imports-dlq
-npx wrangler queues create learn-mcp-step-15-events-dispatch
-npx wrangler queues create learn-mcp-step-15-events-dlq
+npx wrangler d1 create gearstock-auth-step-16
+npx wrangler kv namespace create gearstock-settings-step-16
+npx wrangler queues create learn-mcp-step-16-order-imports
+npx wrangler queues create learn-mcp-step-16-order-imports-dlq
+npx wrangler queues create learn-mcp-step-16-events-dispatch
+npx wrangler queues create learn-mcp-step-16-events-dlq
 ```
 
 Paste the returned D1 and KV IDs into `wrangler.jsonc`. The `CompanyEvents` Durable Object is added in migration tag `v2`; keep the earlier `UserState` class migration. The `EVENTS_DISPATCH` Queue is produced by the scheduled outbox sweep and consumed by this Worker.
 
 ## Neon resources
 
-Create a separate Neon branch named `step-15` from Step 14's branch. Create shared and enterprise Hyperdrive configurations for that branch, with query caching disabled, and paste the IDs into `wrangler.jsonc`.
+Create a separate Neon branch named `step-16` from Step 14's branch. Create shared and enterprise Hyperdrive configurations for that branch, with query caching disabled, and paste the IDs into `wrangler.jsonc`.
 
-Create `.migration.env` from `.migration.env.example` and set `NEON_ADMIN_DATABASE_URL` to the disposable Step 15 branch's admin connection string. Run:
+Create `.migration.env` from `.migration.env.example` and set `NEON_ADMIN_DATABASE_URL` to the disposable Step 16 branch's admin connection string. Run:
 
 ```powershell
 npm install
@@ -43,3 +43,16 @@ Do not put the Neon admin URL in `.dev.vars` or Worker secrets. Wrangler exposes
 6. Repeat the same Queue wake-up in a test to confirm duplicate event IDs do not double-count monthly sales or duplicate the threshold event.
 
 The worker intentionally does not advertise push delivery. Claude and ChatGPT extension support must be checked independently; core tools and `list_recent_events` remain available if a client does not support Events.
+
+
+## Step 16 security setup
+
+Generate a random 32-byte HMAC key and keep it out of Git:
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+For local development, set REQUEST_STATE_HMAC_SECRET in .dev.vars. For deployment, run `npx wrangler secret put REQUEST_STATE_HMAC_SECRET` and paste the same generated value. Every Step 16 Worker instance must use the same key.
+
+Run `npx auth generate` to generate the Better Auth base D1 migration, then apply the committed `migrations/0002_security.sql`. It creates the one-time confirmation store and metadata-only audit log. Do not write access tokens, confirmation tokens, CSV contents or emails into the audit table.

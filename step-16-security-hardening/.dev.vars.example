@@ -1,2 +1,3 @@
 BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+REQUEST_STATE_HMAC_SECRET=replace-with-a-random-secret-of-at-least-32-bytes
 AUTH_BASE_URL=http://localhost:8787

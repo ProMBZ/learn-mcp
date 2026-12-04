@@ -87,6 +87,7 @@ export interface Env {
   EVENTS_DISPATCH: Queue<EventDispatchMessage>;
   SALES_REPORT: Workflow<SalesReportWorkflowParams>;
   BETTER_AUTH_SECRET: string;
+  REQUEST_STATE_HMAC_SECRET: string;
   AUTH_BASE_URL: string;
   MCP_RESOURCE: string;
   PUBLIC_BASE_URL: string;
