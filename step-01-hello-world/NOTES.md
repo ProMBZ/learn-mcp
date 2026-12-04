@@ -13,10 +13,13 @@ The Worker also exposes a small GET health endpoint at `/`.
 
 - Worker name: `learn-mcp-step-01`
 - Runtime: Cloudflare Workers
-- MCP server: `@modelcontextprotocol/server` v2
+- Cloudflare Agents SDK: `agents` 0.34.1
+- MCP server SDK: `@modelcontextprotocol/server` 2.4.0
+- MCP client SDK for integration tests: `@modelcontextprotocol/client` 2.4.0
+- These MCP packages use the matching stable peer versions required by the installed Agents release.
 - Handler: Cloudflare Agents SDK `createMcpHandler`
 - Transport: stateless Streamable HTTP at `/mcp`
-- Validation: Zod 4
+- Validation: Zod 4.6.x, passed as MCP SDK v2 input schema shapes
 - Tests: Vitest with `@cloudflare/vitest-plugin`
 - Concurrency check: 20 simultaneous `greet` tool calls through the real Worker entrypoint
 
