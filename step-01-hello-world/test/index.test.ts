@@ -15,7 +15,14 @@ async function connectTestClient(): Promise<Client> {
     {
       // Route MCP client requests through the Worker entrypoint in the local
       // workerd test runtime. This exercises the actual /mcp route.
-      fetch: (input, init) => exports.default.fetch(input, init),
+      fetch: (input, init) => {
+        // Calling a Worker entrypoint directly skips the HTTP network layer,
+        // which normally supplies Host. Preserve the handler's DNS-rebinding
+        // protection by deriving Host from the request URL in this test adapter.
+        const request = new Request(input, init);
+        request.headers.set("host", new URL(request.url).host);
+        return exports.default.fetch(request);
+      },
     },
   );
 
