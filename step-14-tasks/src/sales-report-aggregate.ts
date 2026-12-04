@@ -42,24 +42,23 @@ export interface SalesReportAccumulator {
   customers: Map<string, CustomerTotals>;
 }
 
-export const LONG_REPORT_CONFIRMATION_DAYS = 366;
 export function reportPeriodDays(periodStart: string, periodEnd: string): number {
   const start = new Date(periodStart + "T00:00:00.000Z");
   const end = new Date(periodEnd + "T00:00:00.000Z");
   return (end.getTime() - start.getTime()) / 86_400_000;
 }
-export function maxReportEndDate(periodStart: string): string {
+export function maxReportEndDate(periodStart: string, years: number): string {
   const start = new Date(periodStart + "T00:00:00.000Z");
-  start.setUTCFullYear(start.getUTCFullYear() + 5);
-  // A Feb 29 start has no corresponding date in the fifth year; clamp to Feb 28.
-  if (start.getUTCMonth() !== 1 && periodStart.slice(5, 10) === "02-29") {
+  const originalMonth = start.getUTCMonth();
+  start.setUTCFullYear(start.getUTCFullYear() + years);
+  // setUTCFullYear rolls February 29 into March in a non-leap year; clamp to February 28.
+  if (originalMonth === 1 && periodStart.slice(5, 10) === "02-29" && start.getUTCMonth() === 2) {
     start.setUTCDate(0);
   }
   return start.toISOString().slice(0, 10);
 }
 export function requiresLongReportConfirmation(periodStart: string, periodEnd: string): boolean {
-  const days = reportPeriodDays(periodStart, periodEnd);
-  return Number.isFinite(days) && days > LONG_REPORT_CONFIRMATION_DAYS;
+  return periodEnd > maxReportEndDate(periodStart, 1);
 }
 export function validateSalesReportPeriod(
   periodStart: string,
@@ -76,7 +75,7 @@ export function validateSalesReportPeriod(
   }
   const days = reportPeriodDays(periodStart, periodEnd);
   if (days <= 0) return { ok: false, reason: "periodEnd must be later than periodStart." };
-  if (periodEnd > maxReportEndDate(periodStart)) {
+  if (periodEnd > maxReportEndDate(periodStart, 5)) {
     return { ok: false, reason: "A sales report can cover at most five calendar years." };
   }
   return { ok: true };
