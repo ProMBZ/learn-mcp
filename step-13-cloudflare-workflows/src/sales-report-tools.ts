@@ -41,8 +41,8 @@ export function registerSalesReportTools(server: McpServer): void {
         periodEnd: z.string().date(),
       }),
       outputSchema: z.object({
-        runId: z.string().uuid(),
-        status: z.enum(["queued", "failed"]),
+        runId: z.string(),
+        status: z.enum(["queued", "failed", "rejected"]),
       }),
       annotations: {
         readOnlyHint: false,

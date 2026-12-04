@@ -1,6 +1,6 @@
 # Step 13 resources
 
-Step 13 has its own Worker, D1 database, Neon branch, shared/enterprise Hyperdrive instances, Settings KV, and two Queues. Do not point it at Step 13 resources.
+Step 13 has its own Worker, D1 database, Neon branch, shared/enterprise Hyperdrive instances, Settings KV, and two Queues. Do not reuse Step 12 resources.
 
 ## Cloudflare Queues and Workflows
 
@@ -30,7 +30,7 @@ npx wrangler d1 migrations apply AUTH_DB --local
 npx wrangler d1 migrations apply AUTH_DB --remote
 ```
 
-Create a new Neon branch named `step-13` from Step 13's branch. Create new shared and enterprise Hyperdrive configurations for that branch and update their IDs in `wrangler.jsonc`. Hyperdrive query caching must remain off. Apply the committed SQL migrations with `npm run db:migrate`, using the git-ignored `.migration.env` file. The Worker receives only the Better Auth secret through `.dev.vars`, never the Neon admin URL.
+Create a new Neon branch named `step-13` from Step 12's branch. Create new shared and enterprise Hyperdrive configurations for that branch and update their IDs in `wrangler.jsonc`. Hyperdrive query caching must remain off. Apply the committed SQL migrations with `npm run db:migrate`, using the git-ignored `.migration.env` file. The Worker receives only the Better Auth secret through `.dev.vars`, never the Neon admin URL.
 
 Create a new Settings KV namespace for Step 13 and replace the placeholder ID. Set `BETTER_AUTH_SECRET` through `wrangler secret put` for deployment, and configure the production `AUTH_BASE_URL`, `MCP_RESOURCE` and `PUBLIC_BASE_URL`.
 

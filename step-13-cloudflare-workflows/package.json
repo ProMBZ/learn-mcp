@@ -22,7 +22,7 @@
     "test:skills": "vitest run test/skills.test.ts",
     "test:state": "vitest run test/user-state.test.ts",
     "test:imports": "vitest run test/order-import-csv.test.ts test/order-import-auth.test.ts",
-    "test:reports": "vitest run test/sales-report-aggregate.test.ts test/sales-report-period.test.ts"
+    "test:reports": "vitest run test/sales-report-aggregate.test.ts test/sales-report-period.test.ts test/sales-report-auth.test.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",
