@@ -2,39 +2,53 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { createMcpHandler } from "agents/mcp/server";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { createServer } from "../src/server";
 
-const clients: Client[] = [];
+type TestConnection = {
+  client: Client;
+  handler: ReturnType<typeof createMcpHandler>;
+};
 
-const mcpHandler = createMcpHandler(createServer, {
-  route: "/mcp",
-  legacy: "reject",
-});
+const connections: TestConnection[] = [];
 
 async function connectClient(): Promise<Client> {
-  const client = new Client({
-    name: "gearstock-mcp-apps-test",
-    version: "1.0.0",
+  const handler = createMcpHandler(createServer, {
+    route: "/mcp",
+    legacy: "reject",
   });
+
+  const client = new Client(
+    {
+      name: "gearstock-mcp-apps-test",
+      version: "1.0.0",
+    },
+    {
+      versionNegotiation: { mode: "auto" },
+    },
+  );
 
   const transport = new StreamableHTTPClientTransport(
     new URL("http://localhost/mcp"),
     {
-      fetch: (input, init) =>
-        mcpHandler.fetch(new Request(input, init)),
+      fetch: (input, init) => handler.fetch(new Request(input, init)),
     },
   );
 
+  connections.push({ client, handler });
   await client.connect(transport);
-  clients.push(client);
   return client;
 }
 
 afterEach(async () => {
-  const open = clients.splice(0);
-  await Promise.all(open.map((client) => client.close()));
+  const open = connections.splice(0);
+  await Promise.all(
+    open.map(async ({ client, handler }) => {
+      await client.close();
+      await handler.close();
+    }),
+  );
 });
 
 describe("GearStock MCP Apps", () => {
