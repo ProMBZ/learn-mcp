@@ -7,12 +7,6 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createServer } from "../src/server";
 import type { TenantContext } from "../src/types";
 
-type TestConnection = {
-  client: Client;
-  handler: ReturnType<typeof createMcpHandler>;
-};
-
-const connections: TestConnection[] = [];
 const TEST_TENANT: TenantContext = {
   userId: "test-user",
   orgId: "test-company",
@@ -21,9 +15,16 @@ const TEST_TENANT: TenantContext = {
   requestId: "apps-test-request",
 };
 
+type TestConnection = {
+  client: Client;
+  handler: ReturnType<typeof createMcpHandler>;
+};
+
+const connections: TestConnection[] = [];
+
 async function connectClient(): Promise<Client> {
   const handler = createMcpHandler(
-    (_context) => createServer(TEST_TENANT),
+    () => createServer(TEST_TENANT),
     { legacy: "reject" },
   );
   const client = new Client(
