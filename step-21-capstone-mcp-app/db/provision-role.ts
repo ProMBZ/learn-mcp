@@ -27,7 +27,7 @@ async function executeRoleDdl(client:Client,action:"CREATE"|"ALTER",password:str
   const template=action==="CREATE"
     ? "CREATE ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
     : "ALTER ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS";
-  const result=await client.query("SELECT format($1,$2,$3) AS statement",[template,ROLE_NAME,password]);
+  const result=await client.query("SELECT format($1::text,$2::text,$3::text) AS statement",[template,ROLE_NAME,password]);
   await client.query(result.rows[0].statement as string);
 }
 
@@ -55,7 +55,7 @@ async function main():Promise<void> {
     await executeRoleDdl(client,existing.rowCount?"ALTER":"CREATE",password);
 
     const dbGrant=await client.query(
-      "SELECT format('GRANT CONNECT ON DATABASE %I TO %I',current_database(),$1) AS statement",
+      "SELECT format('GRANT CONNECT ON DATABASE %I TO %I',current_database(),$1::text) AS statement",
       [ROLE_NAME],
     );
     await client.query(dbGrant.rows[0].statement as string);
