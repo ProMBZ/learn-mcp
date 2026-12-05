@@ -38,7 +38,7 @@ jobs:
       run:
         working-directory: step-21-capstone-mcp-app
     env:
-      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED: postgresql://ci:ci@127.0.0.1:5432/ci
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED: postgresql://gearstock_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:5432/ci
       NEON_ADMIN_DATABASE_URL_DEV: postgresql://postgres:ci@127.0.0.1:5432/ci
       GEARSTOCK_APP_PASSWORD_DEV: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       NEON_APP_DATABASE_URL_DEV: postgresql://gearstock_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:5432/ci
