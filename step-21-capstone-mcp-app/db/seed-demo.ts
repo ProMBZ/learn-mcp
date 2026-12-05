@@ -73,8 +73,13 @@ async function main():Promise<void> {
   const client=new Client({connectionString:url,application_name:"gearstock-step-21-demo-seed-"+target.toLowerCase()});
   await client.connect();
   try {
-    const role=await client.query("SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user");
-    if(role.rows[0]?.rolsuper||role.rows[0]?.rolbypassrls) throw new Error("Demo seeding must use the non-owner gearstock_app runtime role, not the Neon admin role.");
+    const role=await client.query(
+      "SELECT current_user,rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication,rolinherit FROM pg_roles WHERE rolname=current_user",
+    );
+    const flags=role.rows[0];
+    if(!flags||flags.current_user!=="gearstock_app"||flags.rolsuper||flags.rolbypassrls||flags.rolcreatedb||flags.rolcreaterole||flags.rolreplication||flags.rolinherit) {
+      throw new Error("Demo seeding must use the non-owner gearstock_app runtime role with no elevated privileges, not the Neon admin role.");
+    }
     await seedShop(client,shops[0]);
     await seedShop(client,shops[1]);
     console.log("PASS: seeded synthetic inventory for two separate authenticated shop tenants.");
