@@ -30,7 +30,15 @@
     "architecture:self-test": "node scripts/check-architecture-selftest.mjs",
     "inventory:check": "node scripts/check-inventory.mjs",
     "evals:check": "node scripts/check-evals.mjs",
-    "environments:check": "node scripts/check-environments.mjs"
+    "environments:check": "node scripts/check-environments.mjs",
+    "auth:schema:generate": "npx auth@1.7.29 generate --adapter drizzle --dialect sqlite --config ./auth.schema.config.ts --output ./db/auth-schema.ts --yes",
+    "auth:migration:generate": "npm run auth:schema:generate && drizzle-kit generate --config=drizzle.config.ts && node scripts/package-auth-migration.mjs",
+    "auth:migration:check": "node scripts/check-auth-migration.mjs",
+    "db:provision-role": "tsx db/provision-role.ts dev",
+    "db:provision-role:dev": "tsx db/provision-role.ts dev",
+    "db:provision-role:staging": "tsx db/provision-role.ts staging",
+    "db:provision-role:production": "tsx db/provision-role.ts production",
+    "db:seed-demo": "tsx db/seed-demo.ts dev"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",
@@ -59,6 +67,8 @@
     "vite": "^7.2.2",
     "vite-plugin-singlefile": "^2.3.0",
     "vitest": "^5.0.0",
-    "wrangler": "^4.51.0"
+    "wrangler": "^4.51.0",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4"
   }
 }
