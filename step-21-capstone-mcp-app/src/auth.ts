@@ -1,20 +1,17 @@
 import { betterAuth } from "better-auth";
-import { mcp } from "@better-auth/mcp";
-import { cimd } from "@better-auth/cimd";
-import { jwt, organization } from "better-auth/plugins";
 import { fetchClientMetadataResource } from "./cimd-fetch";
+import { createAuthPlugins } from "./auth-plugins";
 import type { Env } from "./types";
-import { ORG_CLAIM } from "./types";
 
 type DefaultOrganizationUser = { id: string; name: string; email: string };
-type OrganizationSummary = { id: string };
 
 export function createAuth(env: Env) {
-  // Typed deferred callbacks prevent recursive inference through auth.api.
+  const authPlugins = createAuthPlugins(env.MCP_RESOURCE, fetchClientMetadataResource);
+
+  // Typed deferred callback avoids recursive inference through auth.api.
   let createDefaultOrganization: (user: DefaultOrganizationUser) => Promise<void> = async () => {
     throw new Error("The organization initializer is not ready.");
   };
-  let listUserOrganizations: (headers: Headers) => Promise<OrganizationSummary[]> = async () => [];
 
   const auth = betterAuth({
     appName: "GearStock Inventory",
@@ -59,42 +56,7 @@ export function createAuth(env: Env) {
         },
       },
     },
-    plugins: [
-      jwt({ disableSettingJwtHeader: true }),
-      organization({ creatorRole: "admin", allowUserToCreateOrganization: true }),
-      mcp({
-        loginPage: "/sign-in",
-        consentPage: "/consent",
-        resource: env.MCP_RESOURCE,
-        scopes: ["openid", "profile", "email", "mcp:read", "mcp:write"],
-        refreshTokenReuseInterval: 0,
-        postLogin: {
-          page: "/select-organization",
-          shouldRedirect: async ({ session, headers, isContinuation }) => {
-            const organizations = await listUserOrganizations(headers);
-            const active = organizations.some((item) => item.id === session.activeOrganizationId);
-            return !active || (!isContinuation && organizations.length > 1);
-          },
-          consentReferenceId: ({ session }) => {
-            if (!session.activeOrganizationId) throw new Error("Choose a GearStock company before authorizing this connector.");
-            return session.activeOrganizationId as string;
-          },
-        },
-        customAccessTokenClaims: ({ referenceId }) => ({ [ORG_CLAIM]: referenceId }),
-      }),
-      cimd({
-        fetchClientMetadataResource,
-        metadataProfile: "mcp-2026-07-28",
-        metadataStaleIfError: "6h",
-        metadataFetchPolicy: {
-          minimumFetchInterval: 1,
-          maximumConcurrentFetches: 16,
-          maximumConcurrentFetchesPerOrigin: 4,
-          maximumFetchesPerMinute: 120,
-          maximumFetchesPerOriginPerMinute: 30,
-        },
-      }),
-    ],
+    plugins: authPlugins.plugins,
   });
 
   createDefaultOrganization = async (user) => {
@@ -105,10 +67,10 @@ export function createAuth(env: Env) {
     });
   };
 
-  listUserOrganizations = async (headers) => {
+  authPlugins.setOrganizationLister(async (headers) => {
     const organizations = await auth.api.listOrganizations({ headers });
     return organizations.map(({ id }) => ({ id }));
-  };
+  });
 
   return auth;
 }
