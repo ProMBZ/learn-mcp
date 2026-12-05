@@ -3,12 +3,15 @@ import {Client} from "pg";
 
 config({path:".migration.env"});
 
-const url=process.env.NEON_APP_DATABASE_URL_DEV;
-const orgA=process.env.GEARSTOCK_DEMO_ORG_A_ID;
-const orgB=process.env.GEARSTOCK_DEMO_ORG_B_ID;
-if(!url||!orgA||!orgB||orgA===orgB) {
-  throw new Error("Set NEON_APP_DATABASE_URL_DEV and two distinct GEARSTOCK_DEMO_ORG_*_ID values.");
+function requiredEnvironment(name:string):string {
+  const value=process.env[name]?.trim();
+  if(!value) throw new Error("Set "+name+" before running the GearStock demo-seed check.");
+  return value;
 }
+const url=requiredEnvironment("NEON_APP_DATABASE_URL_DEV");
+const orgA=requiredEnvironment("GEARSTOCK_DEMO_ORG_A_ID");
+const orgB=requiredEnvironment("GEARSTOCK_DEMO_ORG_B_ID");
+if(orgA===orgB) throw new Error("The demo-seed check requires two distinct organization IDs.");
 
 function assert(condition:unknown,message:string):asserts condition {
   if(!condition) throw new Error(message);
