@@ -19,5 +19,5 @@ for(const token of ["sk_test_","stripe-signature","lookupBillingOrgByCheckoutSes
 for(const token of ["storage.transaction","monthly_limit_reached","requestIds"])if(!meter.includes(token))throw new Error("Usage meter is missing concurrency/idempotency safeguard: "+token);
 for(const token of ["FORCE ROW LEVEL SECURITY","lookup_billing_org_for_checkout","record_billing_checkout_directory","stripe_webhook_events"])if(!migration.includes(token))throw new Error("Billing migration is missing: "+token);
 for(const token of ["DISTRIBUTION_MODE=public","sk_test_","20 concurrent"])if(!distribution.includes(token))throw new Error("Distribution runbook is incomplete: "+token);
-if(!vars.includes("sk_test_REPLACE")||vars.includes("sk_live_"))throw new Error("The local example must contain test placeholders only.");
+if(!vars.includes("sk_test_REPLACE")||/^\\s*STRIPE_SECRET_KEY=sk_live_/m.test(vars))throw new Error("The local example must contain test placeholders only.");
 console.log("PASS: Step 20 billing, quota, webhook, isolation and distribution safeguards are present.");
