@@ -1,0 +1,142 @@
+[
+  {
+    "id": "dashboard-01",
+    "prompt": "How did our business perform this year?",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "overview"
+  },
+  {
+    "id": "dashboard-02",
+    "prompt": "Show monthly revenue for the last year.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "revenue_trend"
+  },
+  {
+    "id": "dashboard-03",
+    "prompt": "Which products generated the most revenue?",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "product_performance"
+  },
+  {
+    "id": "dashboard-04",
+    "prompt": "How many orders were completed versus cancelled?",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "order_activity"
+  },
+  {
+    "id": "dashboard-05",
+    "prompt": "Give me an executive sales overview.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "overview"
+  },
+  {
+    "id": "dashboard-06",
+    "prompt": "Plot the revenue trend month by month.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "revenue_trend"
+  },
+  {
+    "id": "dashboard-07",
+    "prompt": "What are our best-selling products?",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "product_performance"
+  },
+  {
+    "id": "dashboard-08",
+    "prompt": "Break down orders by status.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "order_activity"
+  },
+  {
+    "id": "dashboard-09",
+    "prompt": "How much did we sell and how many units moved?",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "overview"
+  },
+  {
+    "id": "dashboard-10",
+    "prompt": "Compare revenue across recent months.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "revenue_trend"
+  },
+  {
+    "id": "dashboard-11",
+    "prompt": "Rank products by sales value.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "product_performance"
+  },
+  {
+    "id": "dashboard-12",
+    "prompt": "Are open orders growing? Show the status mix.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "order_activity"
+  },
+  {
+    "id": "dashboard-13",
+    "prompt": "Summarize our sales performance.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "overview"
+  },
+  {
+    "id": "dashboard-14",
+    "prompt": "What was the revenue trajectory?",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "revenue_trend"
+  },
+  {
+    "id": "dashboard-15",
+    "prompt": "Which products should I pay attention to based on sales?",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "product_performance"
+  },
+  {
+    "id": "dashboard-16",
+    "prompt": "Show the order pipeline by status.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "order_activity"
+  },
+  {
+    "id": "dashboard-17",
+    "prompt": "What is average order value and total revenue?",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "overview"
+  },
+  {
+    "id": "dashboard-18",
+    "prompt": "Show revenue momentum over time.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "revenue_trend"
+  },
+  {
+    "id": "dashboard-19",
+    "prompt": "List the top revenue contributors by product.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "product_performance"
+  },
+  {
+    "id": "dashboard-20",
+    "prompt": "Give me a status breakdown of customer orders.",
+    "expectedTool": "get_sales_dashboard",
+    "expectedWidget": "ui://gearstock/sales-dashboard.html",
+    "expectedView": "order_activity"
+  }
+]
