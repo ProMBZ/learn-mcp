@@ -72,14 +72,16 @@ The repository includes 25 intent cases in evals/inventory-cases.json. CI valida
 
 | Evidence | Status |
 | --- | --- |
-| Static architecture and schema guards | CI pending |
-| TypeScript and React widget compilation | CI pending |
-| Unit tests for stock math and authorization helpers | CI pending |
-| 25 prompt/evaluation cases | CI pending |
-| Live Neon cross-tenant test | Not run; requires a dedicated test database URL |
+| Local verifier for Steps 12–21 | PASS on 5 December 2026; all ten selected steps passed |
+| Step 21 local Vitest suite | PASS; 14/14 tests in the local run |
+| Architecture, inventory and 25-case structure guards | PASS locally |
+| Earlier Step 21 CI run | PASS; 14/14 tests before the new database integration job was added |
+| Better Auth schema generator | Implemented; generated D1 SQL still needs to be produced locally, reviewed and committed |
+| Postgres RLS integration in CI | Added to the workflow; awaiting the first run of the expanded pipeline |
+| Live Neon cross-tenant test | Not run; requires a dedicated disposable Neon branch and runtime-role URL |
 | Claude Desktop / claude.ai client session | Not run |
 | ChatGPT MCP client session | Not run |
-| Customer discovery | Not conducted |
+| Customer discovery and acceptance sign-off | Not conducted |
 | Staging and production | Not provisioned or deployed |
 
 ## Commercial hypothesis
@@ -94,14 +96,22 @@ For a small pilot, budget roughly **US$8–15/month in platform charges** as an 
 
 At a US$99 pilot subscription and an estimated US$8–15 platform allocation, the initial gross contribution before support, onboarding, tax and other operating costs would be roughly US$84–91 per shop per month. Do not sell this margin calculation as a forecast until actual usage and support time are measured.
 
+
+## Hackathon required reading and commercial proposal
+
+**Submission gate:** Read [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/) and the three pages that follow it before final submission. The reading has not yet been confirmed as completed, so do not mark this gate complete until you have read it and can defend the choice below.
+
+Proposed first service to validate: **inventory baseline and replenishment setup for independent automotive repair shops** that currently manage parts in spreadsheets or inconsistent shop software. The deliverable is a cleaned and normalized catalogue of up to 500 SKUs, an opening stock baseline, supplier reference data, reorder thresholds and a controlled purchase-order approval workflow. A provisional fixed price is **US$350 per shop for the initial setup**, with GearStock positioned separately as a **US$99/month** operating tool. This is a testable pricing hypothesis, not a market-validated quote; revise it after interviewing shop owners and estimating the actual time required per catalogue.
+
+
 ## Release checklist
 
 - [ ] Create isolated D1 and Neon resources for dev, staging and production.
-- [ ] Generate and apply Better Auth D1 migrations.
+- [ ] Run npm run auth:migration:generate, review the output, and commit db/auth-schema.ts plus migrations/0001_better_auth.sql.
 - [ ] Create the non-owner gearstock_app Postgres role without BYPASSRLS.
-- [ ] Apply the inventory schema to each Neon branch.
-- [ ] Run npm run test:tenant against a dedicated test branch.
-- [ ] Run local Steps 11–21 through the root verifier.
+- [ ] Apply the inventory schema to the development Neon branch.
+- [ ] Run npm run test:tenant against a dedicated disposable Neon branch.
+- [x] Run the local root verifier for Steps 12–21; all ten selected steps passed on 5 December 2026.
 - [ ] Run staging cross-client and manager/staff acceptance tests.
 - [ ] Attach custom domains, set per-environment secrets and deploy staging.
 - [ ] Record real evaluation results and customer feedback.
