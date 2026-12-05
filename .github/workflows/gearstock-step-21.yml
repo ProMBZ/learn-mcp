@@ -41,7 +41,7 @@ jobs:
       CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED: postgresql://gearstock_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:5432/ci
       NEON_ADMIN_DATABASE_URL_DEV: postgresql://postgres:ci@127.0.0.1:5432/ci
       GEARSTOCK_APP_PASSWORD_DEV: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-      NEON_APP_DATABASE_URL_DEV: postgresql://gearstock_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:5432/ci
+      NEON_APP_DATABASE_URL_DEV: postgresql://gearstock_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:5432/ci\n      GEARSTOCK_DEMO_ORG_A_ID: gearstock-ci-shop-a\n      GEARSTOCK_DEMO_ORG_B_ID: gearstock-ci-shop-b
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,6 +64,12 @@ jobs:
         run: npm run db:provision-role:dev
       - name: Apply the inventory schema to disposable Postgres
         run: npm run db:migrate:dev
+      - name: Seed two synthetic tenant datasets twice
+        run: |
+          npm run db:seed-demo
+          npm run db:seed-demo
+      - name: Verify demo seed idempotency and tenant isolation
+        run: npm run test:demo-seed
       - name: Run real two-tenant Row-Level Security tests
         run: npm run test:tenant
       - name: Typecheck Worker and React app
