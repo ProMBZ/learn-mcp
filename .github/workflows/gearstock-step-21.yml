@@ -41,7 +41,9 @@ jobs:
       CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED: postgresql://gearstock_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:5432/ci
       NEON_ADMIN_DATABASE_URL_DEV: postgresql://postgres:ci@127.0.0.1:5432/ci
       GEARSTOCK_APP_PASSWORD_DEV: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-      NEON_APP_DATABASE_URL_DEV: postgresql://gearstock_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:5432/ci\n      GEARSTOCK_DEMO_ORG_A_ID: gearstock-ci-shop-a\n      GEARSTOCK_DEMO_ORG_B_ID: gearstock-ci-shop-b
+      NEON_APP_DATABASE_URL_DEV: postgresql://gearstock_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:5432/ci
+      GEARSTOCK_DEMO_ORG_A_ID: gearstock-ci-shop-a
+      GEARSTOCK_DEMO_ORG_B_ID: gearstock-ci-shop-b
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
