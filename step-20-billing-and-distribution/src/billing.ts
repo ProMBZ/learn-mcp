@@ -7,6 +7,7 @@ import {withTenantDatabase,lookupBillingOrgByCheckoutSession,lookupBillingOrgByC
 import {tenantObjectName} from "./tenant";
 import type {Env,TenantContext} from "./types";
 
+const stripeEnv=env as unknown as {STRIPE_SECRET_KEY:string;STRIPE_WEBHOOK_SECRET:string;STRIPE_PRICE_PRO:string;STRIPE_PRICE_TEAM:string;DISTRIBUTION_MODE:string};
 type PlanKey="free"|"pro"|"team";
 interface CompanyPlan {planKey:PlanKey;status:string;monthlyToolLimit:number;currentPeriodEnd:string|null;stripeCustomerId:string|null;}
 interface UsageSnapshot {month:string;used:number;limit:number;remaining:number;}
@@ -107,9 +108,9 @@ export async function assertCompanyPlanAllowsWork(tenant:TenantContext):Promise<
  if(plan.status!=="active")throw new Error("This queued action stopped because the company's GearStock subscription is not active.");
 }
 async function createCheckoutSession(tenant:TenantContext,planKey:"pro"|"team"):Promise<{checkoutUrl:string;sessionId:string}>{
- if(env.DISTRIBUTION_MODE==="public")throw new Error("Checkout is disabled in public distribution mode. Manage company billing through your external account portal.");
- if(!isStripeTestSecret(env.STRIPE_SECRET_KEY))throw new Error("Stripe is not configured with a test-mode secret key. Live-mode billing is disabled in this step.");
- const priceId=planKey==="pro"?env.STRIPE_PRICE_PRO:env.STRIPE_PRICE_TEAM;
+ if(stripeEnv.DISTRIBUTION_MODE==="public")throw new Error("Checkout is disabled in public distribution mode. Manage company billing through your external account portal.");
+ if(!isStripeTestSecret(stripeEnv.STRIPE_SECRET_KEY))throw new Error("Stripe is not configured with a test-mode secret key. Live-mode billing is disabled in this step.");
+ const priceId=planKey==="pro"?stripeEnv.STRIPE_PRICE_PRO:stripeEnv.STRIPE_PRICE_TEAM;
  if(!/^price_[A-Za-z0-9]+$/.test(priceId??""))throw new Error("The selected Stripe test Price ID is not configured.");
  const baseUrl=new URL(env.PUBLIC_BASE_URL).origin;
  const params=new URLSearchParams();
@@ -121,7 +122,7 @@ async function createCheckoutSession(tenant:TenantContext,planKey:"pro"|"team"):
  params.set("billing_address_collection","auto");
  const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{
   method:"POST",
-  headers:{"authorization":"Bearer "+env.STRIPE_SECRET_KEY,"content-type":"application/x-www-form-urlencoded"},
+  headers:{"authorization":"Bearer "+stripeEnv.STRIPE_SECRET_KEY,"content-type":"application/x-www-form-urlencoded"},
   body:params
  });
  const body=await response.json().catch(()=>({})) as Record<string,unknown>;
@@ -155,10 +156,10 @@ export function registerBillingTools(server:McpServer,tenant:TenantContext):void
    const plan=await getCompanyPlan(tenant);
    const usage=await getUsageSnapshot(tenant,plan.monthlyToolLimit);
    return {content:[{type:"text",text:"Your company is on the "+plan.planKey+" plan and has used "+usage.used+" of "+usage.limit+" tool calls this month."}],
-    structuredContent:{planKey:plan.planKey,status:plan.status,monthlyLimit:usage.limit,used:usage.used,remaining:usage.remaining,currentPeriodEnd:plan.currentPeriodEnd,upgradeAvailable:env.DISTRIBUTION_MODE!=="public"}};
-  }catch(error){return failure("Could not load company billing: "+(error instanceof Error?error.message:"billing error"),{planKey:"free",status:"unknown",monthlyLimit:0,used:0,remaining:0,currentPeriodEnd:null,upgradeAvailable:env.DISTRIBUTION_MODE!=="public"});}
+    structuredContent:{planKey:plan.planKey,status:plan.status,monthlyLimit:usage.limit,used:usage.used,remaining:usage.remaining,currentPeriodEnd:plan.currentPeriodEnd,upgradeAvailable:stripeEnv.DISTRIBUTION_MODE!=="public"}};
+  }catch(error){return failure("Could not load company billing: "+(error instanceof Error?error.message:"billing error"),{planKey:"free",status:"unknown",monthlyLimit:0,used:0,remaining:0,currentPeriodEnd:null,upgradeAvailable:stripeEnv.DISTRIBUTION_MODE!=="public"});}
  });
- if(env.DISTRIBUTION_MODE!=="public")server.registerTool("create_checkout_session",{
+ if(stripeEnv.DISTRIBUTION_MODE!=="public")server.registerTool("create_checkout_session",{
   title:"Create a Stripe test-mode upgrade link",
   description:"Create a hosted Stripe Checkout link for a company administrator to upgrade the selected company to Pro or Team. This creates a test-mode subscription checkout session; it does not charge until the administrator completes checkout on Stripe.",
   inputSchema:z.object({planKey:z.enum(["pro","team"])}),
@@ -215,7 +216,7 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
    );
   }else if(event.type==="customer.subscription.updated"){
    const priceId=stripeSubscriptionPriceId(object);
-   const planKey=planKeyForStripePrice(priceId??undefined,env.STRIPE_PRICE_PRO,env.STRIPE_PRICE_TEAM);
+   const planKey=planKeyForStripePrice(priceId??undefined,stripeEnv.STRIPE_PRICE_PRO,stripeEnv.STRIPE_PRICE_TEAM);
    if(!planKey)throw new Error("Stripe subscription references an unconfigured test Price ID.");
    const status=billingStatusFromStripe(String(object.status??""));
    const periodEnd=typeof object.current_period_end==="number"?new Date(object.current_period_end*1000).toISOString():null;
