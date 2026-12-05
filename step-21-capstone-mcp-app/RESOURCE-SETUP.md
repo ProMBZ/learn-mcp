@@ -91,9 +91,10 @@ Put two distinct organization IDs into `GEARSTOCK_DEMO_ORG_A_ID` and `GEARSTOCK_
 
 ```powershell
 npm run db:seed-demo
+npm run test:demo-seed
 ```
 
-The seed script uses the non-owner runtime database URL and transaction-scoped tenant context. It creates synthetic suppliers, parts, balances, supplier offers and opening ledger entries for each organization. It is idempotent and never sends orders or contacts a supplier. The seeded records are demonstration data, not evidence of customer validation.
+The seed script uses the non-owner runtime database URL and transaction-scoped tenant context. It creates synthetic suppliers, parts, balances, supplier offers and opening ledger entries for each organization. It is idempotent and never sends orders or contacts a supplier. The follow-up check verifies both tenants have the expected demo records, that re-seeding does not duplicate movement rows, and that neither tenant can see the other's distinct SKUs. The seeded records are demonstration data, not evidence of customer validation.
 
 ## 6. Staging and production resources (deployment phase)
 
