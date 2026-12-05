@@ -39,7 +39,7 @@
     "db:provision-role:staging": "tsx db/provision-role.ts staging",
     "db:provision-role:production": "tsx db/provision-role.ts production",
     "db:seed-demo": "tsx db/seed-demo.ts dev",
-    "test:demo-seed": "tsx test/demo-seed.test.ts"
+    "test:demo-seed": "tsx scripts/check-demo-seed.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.29",
