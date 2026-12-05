@@ -6,3 +6,4 @@ dist/
 app/dist/
 src/generated/
 coverage/
+db/auth-drizzle-migrations/
