@@ -23,6 +23,8 @@ jobs:
     defaults:
       run:
         working-directory: step-21-capstone-mcp-app
+    env:
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED: postgresql://ci:ci@127.0.0.1:5432/ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
