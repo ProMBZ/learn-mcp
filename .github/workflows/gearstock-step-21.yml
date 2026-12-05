@@ -1,0 +1,38 @@
+name: GearStock Step 21 CI
+on:
+  push:
+    branches: [build/gearstock-mcp]
+    paths:
+      - "step-21-capstone-mcp-app/**"
+      - "scripts/verify-implemented-steps.ps1"
+      - ".github/workflows/gearstock-step-21.yml"
+  pull_request:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+      - "scripts/verify-implemented-steps.ps1"
+      - ".github/workflows/gearstock-step-21.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gearstock-step-21-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm install --no-audit --no-fund
+      - run: npm run environments:check
+      - run: npm run architecture:check
+      - run: npm run architecture:self-test
+      - run: npm run inventory:check
+      - run: npm run evals:check
+      - run: npm run typecheck
+      - run: npm test

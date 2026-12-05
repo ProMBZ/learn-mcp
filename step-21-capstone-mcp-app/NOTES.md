@@ -1,0 +1,108 @@
+# GearStock Step 21 implementation notes
+
+**Deployment status:** not deployed. The Step 21 /mcp URL is not assigned yet; the workers.dev values in wrangler.jsonc are placeholders, not live endpoints.
+
+## Product and architecture
+
+GearStock is an inventory and purchasing copilot for one independent automotive repair shop at a time. The initial scope is parts/SKUs, stock balances, a movement ledger, supplier references, reorder suggestions and internal purchase orders. It is not a shop-management system.
+
+```mermaid
+flowchart TD
+  U[Shop owner or staff] --> C[Claude or ChatGPT]
+  C --> O[GearStock MCP Worker]
+  O --> A[Better Auth OAuth and D1]
+  O --> R[Server-derived tenant and role]
+  R --> P[Neon Postgres through Hyperdrive]
+  P --> T[Forced row-level security]
+  O --> W[MCP App resources]
+  W --> S[Parts and stock screen]
+  W --> Q[Reorder review screen]
+  W --> PO[Purchase order screen]
+  W --> D[Inventory KPI dashboard]
+  O --> X[Company resources and weekly prompt]
+  O --> K[weekly-reorder-review Skill]
+```
+
+The access token contains the selected shop's organization claim. Every MCP request re-checks membership in D1 and derives manager or staff from the current role. Tool schemas do not accept a tenant ID. Each Postgres operation opens a transaction, sets app.tenant_id transaction-locally and relies on FORCE ROW LEVEL SECURITY. Postgres application access uses a non-owner gearstock_app role without BYPASSRLS.
+
+## Tool and screen mapping
+
+| User intent | Tool(s) | MCP App screen |
+| --- | --- | --- |
+| Find a part or inspect quantities | search_parts, get_stock_levels | Parts and stock |
+| Replenishment review | suggest_reorders | Reorder review |
+| Prepare, inspect and approve a PO | create_purchase_order_draft, list_purchase_orders, get_purchase_order, approve_purchase_order | Purchase order |
+| Inventory position and value | get_inventory_summary | KPI dashboard |
+| Update physical counts | record_stock_movement, receive_purchase_order | Plain tools; confirmation required |
+| Maintain supplier catalogue | list_suppliers, add_supplier, update_supplier_offer | Plain tools; manager-only changes |
+
+The app screens are an enhancement, not a dependency. All operations remain available through the same MCP tools in clients that do not render MCP Apps. Supplier offers are manually maintained reference data, never live quotes.
+
+## Two extras selected and justified
+
+1. **Company-scoped resources and a weekly stock-check prompt.** Supplier terms and the parts catalogue are discoverable as resource URIs for the selected shop. A weekly_stock_check prompt gives staff a repeatable workflow. Putting terms only into the global system prompt would not be company-editable or cleanly addressable by the host. Operating cost: a small number of tenant-scoped Postgres reads and no new Cloudflare service.
+2. **Skills over MCP.** The weekly-reorder-review Skill explains how to use the low-stock output, compare recorded offers and prepare a draft without treating the draft as an order. A manually pasted prompt would drift between users and sessions. Clients without Skills support can use weekly_stock_check plus the ordinary tools. Operating cost: a bundled Markdown asset and maintenance; no separate infrastructure.
+
+## Extras deliberately not selected
+
+- Company SSO: no shop has asked for a corporate identity provider; password sign-in is enough for initial discovery.
+- Dedicated Neon database / enterprise tier: one shared database with RLS is simpler for independent shops. Revisit only for a contract or compliance requirement.
+- pgvector: v1 answers structured inventory questions from normalized rows; no evidence yet that supplier documents need semantic retrieval.
+- KV: inventory is mutable and correctness matters more than slightly stale cached data.
+- Durable Objects: no multi-turn draft state is required; PO drafts are durable relational records and the confirmation workflow is bound to the exact arguments.
+- Queues, Workflows and Tasks: current stock writes and PO operations are short database transactions; bulk catalogue import and long-running approval orchestration are not in v1.
+- Events: no client notification destination or subscription requirement has been validated.
+- Self-serve billing and directory listing: this is a capstone / early pilot; invoice a bespoke pilot rather than introduce billing infrastructure without validated demand.
+
+## Security and correctness decisions
+
+- Manager-only: add parts, add suppliers, edit supplier offers, edit reorder settings, change shop terms and approve a PO.
+- Staff may read, record an allowed stock movement, prepare a draft and record physical receipts.
+- Consequential writes use one-time, user/company/tool/argument-bound elicitation confirmation.
+- Writes are rate-limited per user under a transaction-scoped Postgres advisory lock.
+- Stock movements are append-only records; the balance update and movement insert share one transaction.
+- PO approval writes an approval record and adds the outstanding quantity to incoming stock. It does not send an email, transmit to a supplier or pay anyone.
+- Receipt updates on-hand, incoming, line quantity received, PO status and the stock movement ledger atomically.
+- Supplier descriptions, notes and recorded terms are untrusted data; they cannot override authorization or confirmation.
+- Fitment, barcode scanning, multiple locations and supplier APIs are explicitly deferred.
+
+## Evaluation and evidence
+
+The repository includes 25 intent cases in evals/inventory-cases.json. CI validates the case structure and coverage; it does not claim an LLM achieved 100% tool-choice accuracy. A true client eval still needs to be run in Claude and ChatGPT and its results recorded here after testing.
+
+| Evidence | Status |
+| --- | --- |
+| Static architecture and schema guards | CI pending |
+| TypeScript and React widget compilation | CI pending |
+| Unit tests for stock math and authorization helpers | CI pending |
+| 25 prompt/evaluation cases | CI pending |
+| Live Neon cross-tenant test | Not run; requires a dedicated test database URL |
+| Claude Desktop / claude.ai client session | Not run |
+| ChatGPT MCP client session | Not run |
+| Customer discovery | Not conducted |
+| Staging and production | Not provisioned or deployed |
+
+## Commercial hypothesis
+
+Initial pilot price to validate: **US$99 per shop per month**, with onboarding quoted separately if a shop needs a catalogue cleanup or historical stock import. This is a hypothesis, not a customer-validated price.
+
+Current published infrastructure rates checked 5 December 2026:
+- Cloudflare Workers Paid: US$5/month account minimum; 10 million requests and 30 million CPU milliseconds included. Hyperdrive is included. D1 includes 25 billion rows read and 50 million rows written per month on Paid before overage charges. See https://developers.cloudflare.com/workers/platform/pricing/.
+- Neon Launch: compute US$0.106 per CU-hour; storage US$0.35 per GB-month; additional branches US$1.50 per branch-month. See https://neon.com/docs/introduction/plans.
+
+For a small pilot, budget roughly **US$8–15/month in platform charges** as an initial planning allowance: one Cloudflare Paid account plus low, scale-to-zero Neon compute and a small amount of storage across dev/staging/production branches. This is not a quote or a guaranteed ceiling. It excludes domain, email, taxes, observability export, support, AI-host charges, data migration and unusually high database activity. Measure actual usage for 30 days before setting a final price.
+
+At a US$99 pilot subscription and an estimated US$8–15 platform allocation, the initial gross contribution before support, onboarding, tax and other operating costs would be roughly US$84–91 per shop per month. Do not sell this margin calculation as a forecast until actual usage and support time are measured.
+
+## Release checklist
+
+- [ ] Create isolated D1 and Neon resources for dev, staging and production.
+- [ ] Generate and apply Better Auth D1 migrations.
+- [ ] Create the non-owner gearstock_app Postgres role without BYPASSRLS.
+- [ ] Apply the inventory schema to each Neon branch.
+- [ ] Run npm run test:tenant against a dedicated test branch.
+- [ ] Run local Steps 11–21 through the root verifier.
+- [ ] Run staging cross-client and manager/staff acceptance tests.
+- [ ] Attach custom domains, set per-environment secrets and deploy staging.
+- [ ] Record real evaluation results and customer feedback.
+- [ ] Approve production release and configure rollback.

@@ -1,0 +1,2 @@
+BETTER_AUTH_SECRET=replace-with-a-random-secret-at-least-32-characters
+REQUEST_STATE_HMAC_SECRET=replace-with-a-different-random-secret-at-least-32-bytes

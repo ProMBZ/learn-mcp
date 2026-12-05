@@ -1,0 +1,99 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gearstock-inventory-step-21",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "vars": {
+    "AUTH_BASE_URL": "https://gearstock-inventory-step-21.workers.dev",
+    "MCP_RESOURCE": "https://gearstock-inventory-step-21.workers.dev/mcp",
+    "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "gearstock-auth-step-21",
+      "database_id": "REPLACE_WITH_STEP_21_DEV_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE_SHARED",
+      "id": "REPLACE_WITH_STEP_21_DEV_SHARED_HYPERDRIVE_ID"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "env": {
+    "staging": {
+      "name": "gearstock-inventory-step-21-staging",
+      "main": "src/index.ts",
+      "compatibility_date": "2026-12-05",
+      "workers_dev": true,
+      "vars": {
+        "AUTH_BASE_URL": "https://gearstock-inventory-step-21-staging.workers.dev",
+        "MCP_RESOURCE": "https://gearstock-inventory-step-21-staging.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21-staging.workers.dev"
+      },
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "gearstock-auth-step-21-staging",
+          "database_id": "REPLACE_WITH_STEP_21_STAGING_D1_DATABASE_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE_SHARED",
+          "id": "REPLACE_WITH_STEP_21_STAGING_SHARED_HYPERDRIVE_ID"
+        }
+      ],
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "traces": {
+          "enabled": true
+        }
+      }
+    },
+    "production": {
+      "name": "gearstock-inventory-step-21-production",
+      "main": "src/index.ts",
+      "compatibility_date": "2026-12-05",
+      "workers_dev": true,
+      "vars": {
+        "AUTH_BASE_URL": "https://gearstock-inventory-step-21-production.workers.dev",
+        "MCP_RESOURCE": "https://gearstock-inventory-step-21-production.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21-production.workers.dev"
+      },
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "gearstock-auth-step-21-production",
+          "database_id": "REPLACE_WITH_STEP_21_PRODUCTION_D1_DATABASE_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE_SHARED",
+          "id": "REPLACE_WITH_STEP_21_PRODUCTION_SHARED_HYPERDRIVE_ID"
+        }
+      ],
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "traces": {
+          "enabled": true
+        }
+      }
+    }
+  }
+}

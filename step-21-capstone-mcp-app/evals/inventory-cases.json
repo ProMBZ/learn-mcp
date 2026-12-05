@@ -1,0 +1,152 @@
+[
+  {
+    "id": "inventory-01",
+    "prompt": "Find the ceramic brake pads by SKU BRK-204.",
+    "expectedTool": "search_parts",
+    "expectedWidget": "ui://gearstock/parts.html"
+  },
+  {
+    "id": "inventory-02",
+    "prompt": "Search for an oil filter made by WIX.",
+    "expectedTool": "search_parts",
+    "expectedWidget": "ui://gearstock/parts.html"
+  },
+  {
+    "id": "inventory-03",
+    "prompt": "Do we stock cabin air filters?",
+    "expectedTool": "search_parts",
+    "expectedWidget": "ui://gearstock/parts.html"
+  },
+  {
+    "id": "inventory-04",
+    "prompt": "Show me all current stock levels.",
+    "expectedTool": "get_stock_levels",
+    "expectedWidget": "ui://gearstock/parts.html"
+  },
+  {
+    "id": "inventory-05",
+    "prompt": "Which parts are below their reorder point?",
+    "expectedTool": "get_stock_levels",
+    "expectedWidget": "ui://gearstock/parts.html"
+  },
+  {
+    "id": "inventory-06",
+    "prompt": "How many brake pads are on hand, reserved and incoming?",
+    "expectedTool": "get_stock_levels",
+    "expectedWidget": "ui://gearstock/parts.html"
+  },
+  {
+    "id": "inventory-07",
+    "prompt": "We received 12 oil filters. Record the receipt with today's count note.",
+    "expectedTool": "record_stock_movement",
+    "expectedWidget": null
+  },
+  {
+    "id": "inventory-08",
+    "prompt": "We used three bottles of DOT 4 fluid. Update the stock ledger.",
+    "expectedTool": "record_stock_movement",
+    "expectedWidget": null
+  },
+  {
+    "id": "inventory-09",
+    "prompt": "The shelf count is two fewer than the system. Record an adjustment of minus two.",
+    "expectedTool": "record_stock_movement",
+    "expectedWidget": null
+  },
+  {
+    "id": "inventory-10",
+    "prompt": "Show our active suppliers.",
+    "expectedTool": "list_suppliers",
+    "expectedWidget": null
+  },
+  {
+    "id": "inventory-11",
+    "prompt": "Compare the saved supplier offers for this low-stock part.",
+    "expectedTool": "suggest_reorders",
+    "expectedWidget": "ui://gearstock/reorder.html"
+  },
+  {
+    "id": "inventory-12",
+    "prompt": "What should we replenish this week?",
+    "expectedTool": "suggest_reorders",
+    "expectedWidget": "ui://gearstock/reorder.html"
+  },
+  {
+    "id": "inventory-13",
+    "prompt": "Prepare a draft order for ten oil filters from the selected supplier.",
+    "expectedTool": "create_purchase_order_draft",
+    "expectedWidget": "ui://gearstock/purchase-order.html"
+  },
+  {
+    "id": "inventory-14",
+    "prompt": "Create an internal purchase order draft for the recommended brake pad quantity.",
+    "expectedTool": "create_purchase_order_draft",
+    "expectedWidget": "ui://gearstock/purchase-order.html"
+  },
+  {
+    "id": "inventory-15",
+    "prompt": "Show purchase orders that are awaiting approval.",
+    "expectedTool": "list_purchase_orders",
+    "expectedWidget": "ui://gearstock/purchase-order.html"
+  },
+  {
+    "id": "inventory-16",
+    "prompt": "Open purchase order PO-123 and show its line items.",
+    "expectedTool": "get_purchase_order",
+    "expectedWidget": "ui://gearstock/purchase-order.html"
+  },
+  {
+    "id": "inventory-17",
+    "prompt": "I approve draft PO-123. Record my manager approval.",
+    "expectedTool": "approve_purchase_order",
+    "expectedWidget": null
+  },
+  {
+    "id": "inventory-18",
+    "prompt": "We physically received five of the eight items on PO-123. Record the partial receipt.",
+    "expectedTool": "receive_purchase_order",
+    "expectedWidget": null
+  },
+  {
+    "id": "inventory-19",
+    "prompt": "Show the inventory value and low-stock count.",
+    "expectedTool": "get_inventory_summary",
+    "expectedWidget": "ui://gearstock/inventory-dashboard.html"
+  },
+  {
+    "id": "inventory-20",
+    "prompt": "Give me an overview of our current inventory and open purchases.",
+    "expectedTool": "get_inventory_summary",
+    "expectedWidget": "ui://gearstock/inventory-dashboard.html"
+  },
+  {
+    "id": "inventory-21",
+    "prompt": "Add a new brake rotor SKU to the shop catalogue with zero opening stock.",
+    "expectedTool": "create_part",
+    "expectedWidget": "ui://gearstock/parts.html"
+  },
+  {
+    "id": "inventory-22",
+    "prompt": "Add a new supplier to our shop's supplier directory.",
+    "expectedTool": "add_supplier",
+    "expectedWidget": null
+  },
+  {
+    "id": "inventory-23",
+    "prompt": "Update the saved supplier price and lead time for this part.",
+    "expectedTool": "update_supplier_offer",
+    "expectedWidget": null
+  },
+  {
+    "id": "inventory-24",
+    "prompt": "Change the reorder point for this part to six units.",
+    "expectedTool": "update_reorder_settings",
+    "expectedWidget": null
+  },
+  {
+    "id": "inventory-25",
+    "prompt": "Prepare our weekly stock review and identify supplier gaps.",
+    "expectedTool": "suggest_reorders",
+    "expectedWidget": "ui://gearstock/reorder.html"
+  }
+]
