@@ -13,6 +13,7 @@ export {CompanyUsage} from "./company-usage";
 import {ORG_CLAIM,type Env,type TenantContext,type OrderImportMessage,type EventDispatchMessage} from "./types";
 import {consumeOrderImportBatch,consumeOrderImportDeadLetterBatch} from "./order-import-queue";
 import {consumeEventDispatchBatch,consumeEventDeadLetterBatch,publishPendingEvents} from "./outbox";
+import {handleStripeWebhook} from "./billing";
 
 function signedOAuthQuery(url:URL):string{
  const signed=new Set(["sig","ba_param",...url.searchParams.getAll("ba_param")]);
