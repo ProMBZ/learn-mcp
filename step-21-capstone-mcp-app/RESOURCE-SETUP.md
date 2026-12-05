@@ -21,9 +21,9 @@ This runs the pinned Better Auth CLI against `auth.schema.config.ts`, generates 
 - `db/auth-schema.ts` — generated schema for review and future regeneration
 - `migrations/0001_better_auth.sql` — the D1 migration consumed by Wrangler
 
-The CLI configuration imports the same plugin factory used by the Worker, so core auth, organizations, JWT and MCP OAuth tables are generated from the real runtime plugin composition. Its CIMD fetcher is a network-disabled stub; only the deployed Worker uses the hardened Cloudflare socket transport.
+The CLI configuration imports the same plugin factory used by the Worker, so core auth, organizations, JWT and MCP OAuth tables are generated from the real runtime plugin composition. Its CIMD fetcher is a network-disabled stub; only the deployed Worker uses the hardened Cloudflare socket transport. The initial `npm install` also creates a `package-lock.json` for the new pinned and semver-ranged dependencies.
 
-**Review the generated SQL before applying it.** Confirm it includes Better Auth's user/session/account/verification tables, organization/member/invitation tables, JWT signing-key storage and the OAuth tables required by the MCP plugin. Commit `db/auth-schema.ts` and `migrations/0001_better_auth.sql`; never commit `.dev.vars` or `.migration.env`.
+**Review the generated SQL before applying it.** Confirm it includes Better Auth's user/session/account/verification tables, organization/member/invitation tables, JWT signing-key storage and the OAuth tables required by the MCP plugin. Commit `package-lock.json`, `db/auth-schema.ts` and `migrations/0001_better_auth.sql`; never commit `.dev.vars` or `.migration.env`.
 
 The checked-in `migrations/0002_security.sql` adds the Step 21 one-time action confirmations and tool audit records. Wrangler applies the D1 migrations in filename order.
 
