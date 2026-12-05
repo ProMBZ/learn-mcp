@@ -122,4 +122,4 @@ export default {
   console.error("Unknown queue delivery", {queue:batch.queue});
   for(const message of batch.messages)message.ack();
  }
-} satisfies ExportedHandler<Env, OrderImportMessage>;
+} satisfies ExportedHandler<Env>;

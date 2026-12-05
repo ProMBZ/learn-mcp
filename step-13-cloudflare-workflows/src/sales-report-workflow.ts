@@ -1,7 +1,6 @@
 import {
   WorkflowEntrypoint,
   type WorkflowEvent,
-  type WorkflowStepEvent,
   type WorkflowStep,
 } from "cloudflare:workers";
 import { withTenantDatabase } from "./db";
@@ -234,7 +233,7 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<
         return { status: "awaiting_approval" };
       });
 
-      let approval: WorkflowStepEvent<ReportApprovalPayload>;
+      let approval: WorkflowEvent<ReportApprovalPayload>;
       try {
         approval = await step.waitForEvent<ReportApprovalPayload>(
           "wait-for-report-approval",
