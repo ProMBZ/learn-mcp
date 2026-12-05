@@ -1,0 +1,16 @@
+BETTER_AUTH_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+REQUEST_STATE_HMAC_SECRET=replace-with-a-random-secret-of-at-least-32-bytes
+AUTH_BASE_URL=http://localhost:8787
+
+# Choice-only evals; use a synthetic staging tenant and a short-lived read-only token.
+ANTHROPIC_API_KEY=replace-with-your-anthropic-api-key
+ANTHROPIC_MODEL=replace-with-a-current-claude-model
+MCP_STAGING_URL=https://learn-mcp-step-20-staging.workers.dev/mcp
+MCP_STAGING_TOKEN=replace-with-a-short-lived-read-only-staging-token
+
+# Stripe test mode only. Never use an sk_live_ key in this learning project.
+STRIPE_SECRET_KEY=sk_test_REPLACE_WITH_TEST_SECRET_KEY
+STRIPE_WEBHOOK_SECRET=whsec_REPLACE_WITH_TEST_WEBHOOK_SECRET
+# Stripe Price IDs are also configured in wrangler.jsonc vars.
+
+DISTRIBUTION_MODE=private

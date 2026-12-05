@@ -1,0 +1,41 @@
+name: GearStock Step 20 CI
+on:
+  push:
+    branches: [build/gearstock-mcp]
+    paths: ["step-20-billing-and-distribution/**", ".github/workflows/gearstock-step-20.yml"]
+  pull_request:
+    paths: ["step-20-billing-and-distribution/**", ".github/workflows/gearstock-step-20.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gearstock-step-20-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-20-billing-and-distribution
+    env:
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-with-at-least-32-characters
+      REQUEST_STATE_HMAC_SECRET: ci-only-request-state-secret-with-at-least-32-bytes
+      AUTH_BASE_URL: http://localhost:8787
+      MCP_RESOURCE: https://gearstock-step-20-ci.invalid/mcp
+      PUBLIC_BASE_URL: https://gearstock-step-20-ci.invalid
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED: postgresql://ci:ci@127.0.0.1:5432/ci
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE: postgresql://ci:ci@127.0.0.1:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm install
+      - run: npm run environments:check
+      - run: npm run architecture:check
+      - run: npm run architecture:self-test
+      - run: npm run evals:check
+      - run: npm run evals:dashboard:check
+      - run: npm run billing:check
+      - run: npm run typecheck
+      - run: npm test

@@ -1,0 +1,426 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "learn-mcp-step-20",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "vars": {
+    "AUTH_BASE_URL": "https://learn-mcp-step-20.workers.dev",
+    "MCP_RESOURCE": "https://learn-mcp-step-20.workers.dev/mcp",
+    "PUBLIC_BASE_URL": "https://learn-mcp-step-20.workers.dev",
+    "EMBEDDING_MODE": "workers-ai",
+    "STRIPE_PRICE_PRO": "REPLACE_WITH_STRIPE_TEST_PRICE_PRO",
+    "STRIPE_PRICE_TEAM": "REPLACE_WITH_STRIPE_TEST_PRICE_TEAM",
+    "DISTRIBUTION_MODE": "private"
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "gearstock-auth-step-20",
+      "database_id": "REPLACE_WITH_STEP_20_DEV_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS",
+      "id": "REPLACE_WITH_STEP_20_DEV_SETTINGS_KV_ID"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE_SHARED",
+      "id": "REPLACE_WITH_STEP_20_DEV_SHARED_HYPERDRIVE_ID"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "REPLACE_WITH_STEP_20_DEV_ENTERPRISE_HYPERDRIVE_ID"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "USER_STATE",
+        "class_name": "UserState"
+      },
+      {
+        "name": "COMPANY_EVENTS",
+        "class_name": "CompanyEvents"
+      },
+      {
+        "name": "COMPANY_USAGE",
+        "class_name": "CompanyUsage"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "UserState"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "CompanyEvents"
+      ]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": [
+        "CompanyUsage"
+      ]
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "ORDER_IMPORTS",
+        "queue": "learn-mcp-step-20-order-imports"
+      },
+      {
+        "binding": "EVENTS_DISPATCH",
+        "queue": "learn-mcp-step-20-events-dispatch"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "learn-mcp-step-20-order-imports",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 5,
+        "retry_delay": 30,
+        "dead_letter_queue": "learn-mcp-step-20-order-imports-dlq",
+        "max_concurrency": 1
+      },
+      {
+        "queue": "learn-mcp-step-20-order-imports-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "max_concurrency": 1
+      },
+      {
+        "queue": "learn-mcp-step-20-events-dispatch",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 5,
+        "retry_delay": 30,
+        "dead_letter_queue": "learn-mcp-step-20-events-dlq",
+        "max_concurrency": 1
+      },
+      {
+        "queue": "learn-mcp-step-20-events-dlq",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "max_concurrency": 1
+      }
+    ]
+  },
+  "workflows": [
+    {
+      "name": "learn-mcp-step-20-sales-report",
+      "binding": "SALES_REPORT",
+      "class_name": "SalesReportWorkflow"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/1 * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "env": {
+    "staging": {
+      "workers_dev": true,
+      "vars": {
+        "AUTH_BASE_URL": "https://learn-mcp-step-20-staging.workers.dev",
+        "MCP_RESOURCE": "https://learn-mcp-step-20-staging.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://learn-mcp-step-20-staging.workers.dev",
+        "EMBEDDING_MODE": "workers-ai",
+        "STRIPE_PRICE_PRO": "REPLACE_WITH_STRIPE_TEST_PRICE_PRO",
+        "STRIPE_PRICE_TEAM": "REPLACE_WITH_STRIPE_TEST_PRICE_TEAM",
+        "DISTRIBUTION_MODE": "private"
+      },
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "gearstock-auth-step-20-staging",
+          "database_id": "REPLACE_WITH_STEP_20_STAGING_D1_DATABASE_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "SETTINGS",
+          "id": "REPLACE_WITH_STEP_20_STAGING_SETTINGS_KV_ID"
+        }
+      ],
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE_SHARED",
+          "id": "REPLACE_WITH_STEP_20_STAGING_SHARED_HYPERDRIVE_ID"
+        },
+        {
+          "binding": "HYPERDRIVE_ENTERPRISE",
+          "id": "REPLACE_WITH_STEP_20_STAGING_ENTERPRISE_HYPERDRIVE_ID"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "USER_STATE",
+            "class_name": "UserState"
+          },
+          {
+            "name": "COMPANY_EVENTS",
+            "class_name": "CompanyEvents"
+          },
+          {
+            "name": "COMPANY_USAGE",
+            "class_name": "CompanyUsage"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": [
+            "UserState"
+          ]
+        },
+        {
+          "tag": "v2",
+          "new_sqlite_classes": [
+            "CompanyEvents"
+          ]
+        },
+        {
+          "tag": "v3",
+          "new_sqlite_classes": [
+            "CompanyUsage"
+          ]
+        }
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "ORDER_IMPORTS",
+            "queue": "learn-mcp-step-20-staging-order-imports"
+          },
+          {
+            "binding": "EVENTS_DISPATCH",
+            "queue": "learn-mcp-step-20-staging-events-dispatch"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "learn-mcp-step-20-staging-order-imports",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "retry_delay": 30,
+            "dead_letter_queue": "learn-mcp-step-20-staging-order-imports-dlq",
+            "max_concurrency": 1
+          },
+          {
+            "queue": "learn-mcp-step-20-staging-order-imports-dlq",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "max_concurrency": 1
+          },
+          {
+            "queue": "learn-mcp-step-20-staging-events-dispatch",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "retry_delay": 30,
+            "dead_letter_queue": "learn-mcp-step-20-staging-events-dlq",
+            "max_concurrency": 1
+          },
+          {
+            "queue": "learn-mcp-step-20-staging-events-dlq",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "max_concurrency": 1
+          }
+        ]
+      },
+      "workflows": [
+        {
+          "name": "learn-mcp-step-20-staging-sales-report",
+          "binding": "SALES_REPORT",
+          "class_name": "SalesReportWorkflow"
+        }
+      ],
+      "triggers": {
+        "crons": [
+          "*/1 * * * *"
+        ]
+      },
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "traces": {
+          "enabled": true
+        }
+      }
+    },
+    "production": {
+      "workers_dev": true,
+      "vars": {
+        "AUTH_BASE_URL": "https://learn-mcp-step-20-production.workers.dev",
+        "MCP_RESOURCE": "https://learn-mcp-step-20-production.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://learn-mcp-step-20-production.workers.dev",
+        "EMBEDDING_MODE": "workers-ai",
+        "STRIPE_PRICE_PRO": "REPLACE_WITH_STRIPE_TEST_PRICE_PRO",
+        "STRIPE_PRICE_TEAM": "REPLACE_WITH_STRIPE_TEST_PRICE_TEAM",
+        "DISTRIBUTION_MODE": "private"
+      },
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "gearstock-auth-step-20-production",
+          "database_id": "REPLACE_WITH_STEP_20_PRODUCTION_D1_DATABASE_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "SETTINGS",
+          "id": "REPLACE_WITH_STEP_20_PRODUCTION_SETTINGS_KV_ID"
+        }
+      ],
+      "hyperdrive": [
+        {
+          "binding": "HYPERDRIVE_SHARED",
+          "id": "REPLACE_WITH_STEP_20_PRODUCTION_SHARED_HYPERDRIVE_ID"
+        },
+        {
+          "binding": "HYPERDRIVE_ENTERPRISE",
+          "id": "REPLACE_WITH_STEP_20_PRODUCTION_ENTERPRISE_HYPERDRIVE_ID"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "USER_STATE",
+            "class_name": "UserState"
+          },
+          {
+            "name": "COMPANY_EVENTS",
+            "class_name": "CompanyEvents"
+          },
+          {
+            "name": "COMPANY_USAGE",
+            "class_name": "CompanyUsage"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": [
+            "UserState"
+          ]
+        },
+        {
+          "tag": "v2",
+          "new_sqlite_classes": [
+            "CompanyEvents"
+          ]
+        },
+        {
+          "tag": "v3",
+          "new_sqlite_classes": [
+            "CompanyUsage"
+          ]
+        }
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "ORDER_IMPORTS",
+            "queue": "learn-mcp-step-20-production-order-imports"
+          },
+          {
+            "binding": "EVENTS_DISPATCH",
+            "queue": "learn-mcp-step-20-production-events-dispatch"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "learn-mcp-step-20-production-order-imports",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "retry_delay": 30,
+            "dead_letter_queue": "learn-mcp-step-20-production-order-imports-dlq",
+            "max_concurrency": 1
+          },
+          {
+            "queue": "learn-mcp-step-20-production-order-imports-dlq",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "max_concurrency": 1
+          },
+          {
+            "queue": "learn-mcp-step-20-production-events-dispatch",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 5,
+            "retry_delay": 30,
+            "dead_letter_queue": "learn-mcp-step-20-production-events-dlq",
+            "max_concurrency": 1
+          },
+          {
+            "queue": "learn-mcp-step-20-production-events-dlq",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "max_concurrency": 1
+          }
+        ]
+      },
+      "workflows": [
+        {
+          "name": "learn-mcp-step-20-production-sales-report",
+          "binding": "SALES_REPORT",
+          "class_name": "SalesReportWorkflow"
+        }
+      ],
+      "triggers": {
+        "crons": [
+          "*/1 * * * *"
+        ]
+      },
+      "observability": {
+        "enabled": true,
+        "head_sampling_rate": 1,
+        "traces": {
+          "enabled": true
+        }
+      }
+    }
+  }
+}
