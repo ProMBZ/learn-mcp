@@ -35,15 +35,15 @@ for (const { name, value } of environments) {
     throw new Error(name + " must bind both Hyperdrive configurations.");
   }
   const durable = new Set((value.durable_objects?.bindings ?? []).map((b) => b.name));
-  if (!durable.has("USER_STATE") || !durable.has("COMPANY_EVENTS")) throw new Error(name + " must bind both Durable Objects.");
+  if (!durable.has("USER_STATE") || !durable.has("COMPANY_EVENTS") || !durable.has("COMPANY_USAGE")) throw new Error(name + " must bind all three Durable Objects.");
   const queueNames = [
     ...(value.queues?.producers ?? []).map((b) => b.queue),
     ...(value.queues?.consumers ?? []).map((b) => b.queue),
     ...(value.queues?.consumers ?? []).map((b) => b.dead_letter_queue).filter(Boolean),
   ];
   if (queueNames.some((queue) => !queue.includes("step-20"))) throw new Error(name + " has a Queue name outside Step 18.");
-  if ((value.migrations ?? []).map((m) => m.tag).join(",") !== "v1,v2") {
-    throw new Error(name + " must preserve Durable Object migrations v1,v2.");
+  if ((value.migrations ?? []).map((m) => m.tag).join(",") !== "v1,v2,v3") {
+    throw new Error(name + " must preserve Durable Object migrations v1,v2,v3.");
   }
   if (value.workflows?.[0]?.binding !== "SALES_REPORT") throw new Error(name + " must bind SALES_REPORT.");
   if (value.vars?.BETTER_AUTH_SECRET || value.vars?.REQUEST_STATE_HMAC_SECRET) {
