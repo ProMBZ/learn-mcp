@@ -74,16 +74,17 @@ The repository includes 25 intent cases in evals/inventory-cases.json. CI valida
 | --- | --- |
 | Local verifier for Steps 12–21 | PASS on 5 December 2026 at baseline 26b9410; rerun after pulling the current infrastructure updates |
 | Step 21 local Vitest suite | PASS; 14/14 tests on the previous local run |
-| Expanded Step 21 CI | PASS; auth migration generation, role provisioning, Neon-schema-equivalent Postgres migration, RLS integration, typecheck and 14/14 Worker tests |
+| Expanded Step 21 CI | PASS; auth migration generation, role provisioning, inventory migration, repeated two-tenant demo seed, demo seed isolation/idempotency, RLS integration, strict typecheck and 14/14 Worker tests |
 | Better Auth schema generator | PASS in CI; all 15 core, organization, JWT and MCP OAuth tables generated and validated. The generated SQL still needs to be produced locally, reviewed and committed |
-| Postgres RLS integration in CI | PASS against a disposable PostgreSQL 17 service; live Neon verification remains outstanding |
+| Postgres RLS integration in CI | PASS against a disposable PostgreSQL 17 service; live Neon verification remains outstanding
+| Two-shop demo seed | PASS in CI; seeded twice and verified three parts, one supplier, three offers and three movement entries per tenant with no cross-tenant visibility |
 | Live Neon cross-tenant test | Not run; requires a dedicated disposable Neon branch and runtime-role URL |
 | Claude Desktop / claude.ai client session | Not run |
 | ChatGPT MCP client session | Not run |
 | Customer discovery and acceptance sign-off | Not conducted |
 | Staging and production | Not provisioned or deployed |
 
-Latest expanded CI evidence: https://github.com/ProMBZ/learn-mcp/actions/runs/47511900276
+Latest expanded CI evidence: https://github.com/ProMBZ/learn-mcp/actions/runs/47512827799
 
 ## Commercial hypothesis
 
