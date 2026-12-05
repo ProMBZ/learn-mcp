@@ -1,0 +1,7 @@
+.dev.vars
+.migration.env
+node_modules/
+.wrangler/
+dist/
+app/dist/
+evals/results/latest.json

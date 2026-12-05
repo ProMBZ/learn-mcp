@@ -1,0 +1,137 @@
+name: GearStock Step 18 CI and release
+
+on:
+  push:
+    branches: [build/gearstock-mcp, main]
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/gearstock-step-18.yml"
+  pull_request:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/gearstock-step-18.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gearstock-step-18-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-with-at-least-32-characters
+      REQUEST_STATE_HMAC_SECRET: ci-only-request-state-secret-with-at-least-32-bytes
+      AUTH_BASE_URL: http://localhost:8787
+      MCP_RESOURCE: https://gearstock-step-18-ci.invalid/mcp
+      PUBLIC_BASE_URL: https://gearstock-step-18-ci.invalid
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED: postgresql://ci:ci@127.0.0.1:5432/ci
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE: postgresql://ci:ci@127.0.0.1:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm install
+      - run: npm run environments:check
+      - run: npm run architecture:check
+      - run: npm run architecture:self-test
+      - run: npm run evals:check
+      - run: npm run typecheck
+      - run: npm test
+
+  deploy-staging:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm install
+      - run: npm run build:assets
+      - name: Deploy staging Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: step-18-deploy-and-test
+          command: deploy --env staging
+
+  staging-evals:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: staging
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
+      MCP_STAGING_URL: ${{ secrets.MCP_STAGING_URL }}
+      MCP_STAGING_TOKEN: ${{ secrets.MCP_STAGING_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm install
+      - name: Run the 30-case read-only tool-choice eval
+        run: npm run evals
+      - name: Save evaluation result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: step-18-staging-evals
+          path: step-18-deploy-and-test/evals/results/latest.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  deploy-production:
+    needs: staging-evals
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm install
+      - run: npm run build:assets
+      - name: Deploy production Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: step-18-deploy-and-test
+          command: deploy --env production
+      - name: Smoke-test production health endpoint
+        env:
+          MCP_PRODUCTION_URL: ${{ secrets.MCP_PRODUCTION_URL }}
+        run: |
+          node --input-type=module -e '
+            const endpoint = new URL(process.env.MCP_PRODUCTION_URL);
+            endpoint.pathname = "/";
+            endpoint.search = "";
+            endpoint.hash = "";
+            const response = await fetch(endpoint);
+            if (!response.ok) throw new Error("Production health request failed: " + response.status);
+            const body = await response.json();
+            if (body.status !== "ok" || body.step !== 18) throw new Error("Unexpected production health payload.");
+            console.log("PASS: Step 18 production health endpoint is healthy.");
+          '
