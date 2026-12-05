@@ -11,10 +11,10 @@ describe("sales report date range", () => {
     expect(validateSalesReportPeriod("2026-03-01", "2026-02-01").ok).toBe(false);
   });
 
-  it("rejects periods longer than 366 days", () => {
-    expect(validateSalesReportPeriod("2025-01-01", "2026-01-03")).toEqual({
+  it("rejects periods longer than five calendar years", () => {
+    expect(validateSalesReportPeriod("2025-01-01", "2030-01-02")).toEqual({
       ok: false,
-      reason: "A sales report can cover at most 366 days.",
+      reason: "A sales report can cover at most five calendar years.",
     });
   });
 });

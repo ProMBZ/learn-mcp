@@ -5,6 +5,7 @@ import {
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { createServer } from "../src/server";
+import type { TenantContext } from "../src/types";
 
 type TestConnection = {
   client: Client;
@@ -12,9 +13,19 @@ type TestConnection = {
 };
 
 const connections: TestConnection[] = [];
+const TEST_TENANT: TenantContext = {
+  userId: "test-user",
+  orgId: "test-company",
+  role: "owner",
+  tier: "shared",
+  requestId: "apps-test-request",
+};
 
 async function connectClient(): Promise<Client> {
-  const handler = createMcpHandler(createServer, { legacy: "reject" });
+  const handler = createMcpHandler(
+    (_context) => createServer(TEST_TENANT),
+    { legacy: "reject" },
+  );
   const client = new Client(
     {
       name: "gearstock-mcp-apps-test",
