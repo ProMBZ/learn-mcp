@@ -20,21 +20,53 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     defaults:
       run:
         working-directory: step-21-capstone-mcp-app
     env:
       CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_SHARED: postgresql://ci:ci@127.0.0.1:5432/ci
+      NEON_ADMIN_DATABASE_URL_DEV: postgresql://postgres:ci@127.0.0.1:5432/ci
+      GEARSTOCK_APP_PASSWORD_DEV: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      NEON_APP_DATABASE_URL_DEV: postgresql://gearstock_app:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef@127.0.0.1:5432/ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 26
       - run: npm install --no-audit --no-fund
-      - run: npm run environments:check
-      - run: npm run architecture:check
-      - run: npm run architecture:self-test
-      - run: npm run inventory:check
-      - run: npm run evals:check
-      - run: npm run typecheck
-      - run: npm test
+      - name: Generate and validate the Better Auth D1 migration
+        run: |
+          npm run auth:migration:generate
+          npm run auth:migration:check
+      - name: Verify environment configuration
+        run: npm run environments:check
+      - name: Verify the inventory architecture and evaluation set
+        run: |
+          npm run architecture:check
+          npm run architecture:self-test
+          npm run inventory:check
+          npm run evals:check
+      - name: Provision a disposable least-privilege Postgres role
+        run: npm run db:provision-role:dev
+      - name: Apply the inventory schema to disposable Postgres
+        run: npm run db:migrate:dev
+      - name: Run real two-tenant Row-Level Security tests
+        run: npm run test:tenant
+      - name: Typecheck Worker and React app
+        run: npm run typecheck
+      - name: Run Worker tests
+        run: npm test
