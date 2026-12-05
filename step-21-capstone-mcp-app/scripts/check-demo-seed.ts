@@ -1,4 +1,7 @@
+import {config} from "dotenv";
 import {Client} from "pg";
+
+config({path:".migration.env"});
 
 const url=process.env.NEON_APP_DATABASE_URL_DEV;
 const orgA=process.env.GEARSTOCK_DEMO_ORG_A_ID;
