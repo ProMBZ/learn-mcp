@@ -1,9 +1,33 @@
 import {Client} from "pg";
+
+const BUSINESS_TABLES=[
+ "parts","suppliers","supplier_parts","stock_balances","purchase_orders",
+ "purchase_order_lines","purchase_order_approvals","shop_settings",
+ "stock_movements","gearstock_write_rate_limits",
+];
+
 function requiredUrl():string{
  const value=process.env.NEON_APP_DATABASE_URL_DEV;
- if(!value)throw new Error("Set NEON_APP_DATABASE_URL_DEV to a dedicated test Neon branch using the non-owner gearstock_app role.");
+ if(!value||value.includes("REPLACE_WITH")||value==="postgresql://...") {
+  throw new Error("Set NEON_APP_DATABASE_URL_DEV to a dedicated disposable Neon branch using the non-owner gearstock_app role.");
+ }
  return value;
 }
+function assert(condition:unknown,message:string):asserts condition{
+ if(!condition)throw new Error(message);
+}
+async function expectRlsViolation(client:Client,name:string,operation:()=>Promise<unknown>):Promise<void>{
+ await client.query("SAVEPOINT "+name);
+ try {
+  await operation();
+  await client.query("ROLLBACK TO SAVEPOINT "+name);
+  throw new Error("Expected PostgreSQL RLS WITH CHECK to reject "+name+".");
+ } catch(error) {
+  await client.query("ROLLBACK TO SAVEPOINT "+name);
+  if((error as {code?:string}).code!=="42501")throw error;
+ }
+}
+
 async function main():Promise<void>{
  const client=new Client({connectionString:requiredUrl(),application_name:"gearstock-step-21-tenant-isolation-test"});
  await client.connect();
@@ -11,28 +35,90 @@ async function main():Promise<void>{
  const orgB="tenant-test-b-"+crypto.randomUUID();
  const partA=crypto.randomUUID(),partB=crypto.randomUUID();
  try{
+  const role=await client.query(
+   "SELECT current_user,rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication,rolinherit FROM pg_roles WHERE rolname=current_user",
+  );
+  const flags=role.rows[0];
+  assert(flags,"Could not inspect the connected PostgreSQL role.");
+  assert(flags.current_user==="gearstock_app","Tenant test must connect as gearstock_app, not an admin account.");
+  assert(!flags.rolsuper&&!flags.rolbypassrls&&!flags.rolcreatedb&&!flags.rolcreaterole&&!flags.rolreplication&&!flags.rolinherit,
+   "Runtime role must be non-superuser, NOBYPASSRLS, NOINHERIT and have no database/role administration privileges.");
+
+  const memberships=await client.query(
+   "SELECT count(*)::int AS count FROM pg_auth_members WHERE member=(SELECT oid FROM pg_roles WHERE rolname=current_user)",
+  );
+  assert(Number(memberships.rows[0]?.count)===0,"Runtime role must not inherit or be able to SET ROLE into another database role.");
+
+  const owned=await client.query(
+   "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relowner=(SELECT oid FROM pg_roles WHERE rolname=current_user)",
+  );
+  assert(owned.rowCount===0,"Runtime role must not own any public table.");
+
+  const rls=await client.query(
+   "SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname=ANY($1::text[]) AND c.relkind IN ('r','p')",
+   [BUSINESS_TABLES],
+  );
+  assert(rls.rowCount===BUSINESS_TABLES.length,"One or more expected inventory tables are missing.");
+  for(const table of rls.rows) {
+   assert(table.relrowsecurity&&table.relforcerowsecurity,"RLS and FORCE RLS must both be enabled on "+table.relname+".");
+  }
+
+  const policies=await client.query(
+   "SELECT tablename,qual,with_check FROM pg_policies WHERE schemaname='public' AND tablename=ANY($1::text[])",
+   [BUSINESS_TABLES],
+  );
+  assert(policies.rowCount===BUSINESS_TABLES.length,"Every inventory table must have exactly one tenant policy.");
+  for(const policy of policies.rows) {
+   const qual=String(policy.qual??"").toLowerCase();
+   const check=String(policy.with_check??"").toLowerCase();
+   assert(qual.includes("app.tenant_id")&&check.includes("app.tenant_id"),
+    "Both USING and WITH CHECK must enforce app.tenant_id on "+policy.tablename+".");
+  }
+
   await client.query("BEGIN");
-  const role=await client.query("SELECT rolbypassrls,rolsuper FROM pg_roles WHERE rolname=current_user");
-  if(role.rows[0]?.rolbypassrls||role.rows[0]?.rolsuper)throw new Error("Test URL must use a non-owner, non-superuser role without BYPASSRLS.");
   await client.query("SELECT set_config('app.tenant_id',$1,true)",[orgA]);
-  await client.query("INSERT INTO parts(org_id,part_id,sku,part_name,standard_cost,reorder_point,reorder_quantity) VALUES($1,$2,$3,'Tenant A test part',1,1,1)",[orgA,partA,"TENANT-A-"+partA.slice(0,8)]);
+  await client.query(
+   "INSERT INTO parts(org_id,part_id,sku,part_name,standard_cost,reorder_point,reorder_quantity) VALUES($1,$2,$3,'Tenant A test part',1,1,1)",
+   [orgA,partA,"TENANT-A-"+partA.slice(0,8)],
+  );
   await client.query("INSERT INTO stock_balances(org_id,part_id,on_hand,reserved,incoming) VALUES($1,$2,7,0,0)",[orgA,partA]);
+
   await client.query("SELECT set_config('app.tenant_id',$1,true)",[orgB]);
-  await client.query("INSERT INTO parts(org_id,part_id,sku,part_name,standard_cost,reorder_point,reorder_quantity) VALUES($1,$2,$3,'Tenant B test part',1,1,1)",[orgB,partB,"TENANT-B-"+partB.slice(0,8)]);
+  await client.query(
+   "INSERT INTO parts(org_id,part_id,sku,part_name,standard_cost,reorder_point,reorder_quantity) VALUES($1,$2,$3,'Tenant B test part',1,1,1)",
+   [orgB,partB,"TENANT-B-"+partB.slice(0,8)],
+  );
   await client.query("INSERT INTO stock_balances(org_id,part_id,on_hand,reserved,incoming) VALUES($1,$2,13,0,0)",[orgB,partB]);
+
   const aFromB=await client.query("SELECT part_id FROM parts WHERE part_id=$1",[partA]);
   const bFromB=await client.query("SELECT part_id FROM parts WHERE part_id=$1",[partB]);
-  if(aFromB.rowCount!==0||bFromB.rowCount!==1)throw new Error("Tenant B could not see exactly its own part.");
+  assert(aFromB.rowCount===0&&bFromB.rowCount===1,"Tenant B must see its own part and must not see Tenant A's part.");
+
   const updateAFromB=await client.query("UPDATE stock_balances SET on_hand=999 WHERE part_id=$1",[partA]);
-  if(updateAFromB.rowCount!==0)throw new Error("Tenant B modified Tenant A's stock balance.");
+  const deleteAFromB=await client.query("DELETE FROM parts WHERE part_id=$1",[partA]);
+  assert(updateAFromB.rowCount===0&&deleteAFromB.rowCount===0,"Tenant B must not update or delete Tenant A's records.");
+
+  await expectRlsViolation(client,"cross_tenant_insert",()=>client.query(
+   "INSERT INTO parts(org_id,part_id,sku,part_name,standard_cost,reorder_point,reorder_quantity) VALUES($1,$2,$3,'Forbidden tenant A insert',1,1,1)",
+   [orgA,crypto.randomUUID(),"CROSS-"+crypto.randomUUID().slice(0,8)],
+  ));
+  await expectRlsViolation(client,"cross_tenant_org_change",()=>client.query(
+   "UPDATE parts SET org_id=$1 WHERE part_id=$2",[orgA,partB],
+  ));
+
   await client.query("SELECT set_config('app.tenant_id',$1,true)",[orgA]);
   const bFromA=await client.query("SELECT part_id FROM parts WHERE part_id=$1",[partB]);
   const aFromA=await client.query("SELECT part_id FROM parts WHERE part_id=$1",[partA]);
-  if(bFromA.rowCount!==0||aFromA.rowCount!==1)throw new Error("Tenant A could not see exactly its own part.");
+  assert(bFromA.rowCount===0&&aFromA.rowCount===1,"Tenant A must see its own part and must not see Tenant B's part.");
   const aStock=await client.query("SELECT on_hand FROM stock_balances WHERE part_id=$1",[partA]);
-  if(Number(aStock.rows[0]?.on_hand)!==7)throw new Error("Tenant A's stock balance changed unexpectedly.");
+  assert(Number(aStock.rows[0]?.on_hand)===7,"Tenant A's stock balance must remain unchanged.");
+
+  await client.query("SELECT set_config('app.tenant_id','',true)");
+  const unscoped=await client.query("SELECT part_id FROM parts");
+  assert(unscoped.rowCount===0,"A request without tenant context must not read inventory rows.");
+
   await client.query("ROLLBACK");
-  console.log("PASS: two-tenant part and stock isolation; cross-tenant read/update were blocked.");
+  console.log("PASS: runtime role least privilege, forced RLS on all inventory tables, cross-tenant read/update/delete/insert protection, and unscoped access denial.");
  }catch(error){
   await client.query("ROLLBACK").catch(()=>undefined);
   throw error;
