@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 const config = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+const requireProvisioned = process.argv.includes("--require-provisioned");
 const environments = [
   { name: "dev", value: config },
   { name: "staging", value: config.env?.staging },
@@ -47,6 +48,16 @@ for (const { name, value } of environments) {
   if (value.workflows?.[0]?.binding !== "SALES_REPORT") throw new Error(name + " must bind SALES_REPORT.");
   if (value.vars?.BETTER_AUTH_SECRET || value.vars?.REQUEST_STATE_HMAC_SECRET) {
     throw new Error("Secrets must not appear in Wrangler vars.");
+  }
+  if (requireProvisioned) {
+    const resourceIds = [
+      value.d1_databases[0].database_id,
+      value.kv_namespaces.find((binding) => binding.binding === "SETTINGS")?.id,
+      ...value.hyperdrive.map((binding) => binding.id),
+    ];
+    if (resourceIds.some((id) => typeof id !== "string" || id.includes("REPLACE_WITH"))) {
+      throw new Error(name + " still contains a placeholder Cloudflare resource ID. Create the resources and update wrangler.jsonc before deploying.");
+    }
   }
 }
 console.log("PASS: dev, staging and production use distinct resource names/IDs, bindings and DO migration history.");

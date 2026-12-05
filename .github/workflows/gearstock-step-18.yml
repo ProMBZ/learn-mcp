@@ -61,6 +61,7 @@ jobs:
           node-version: 26
       - run: npm install
       - run: npm run build:assets
+      - run: npm run environments:check -- --require-provisioned
       - name: Deploy staging Worker
         uses: cloudflare/wrangler-action@v4
         with:
@@ -113,6 +114,7 @@ jobs:
           node-version: 26
       - run: npm install
       - run: npm run build:assets
+      - run: npm run environments:check -- --require-provisioned
       - name: Deploy production Worker
         uses: cloudflare/wrangler-action@v4
         with:
