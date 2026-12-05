@@ -1,3 +1,8 @@
+---
+name: weekly-reorder-review
+description: Review low stock, compare manually maintained supplier offers and prepare purchase-order drafts safely for one authorized shop.
+---
+
 # Weekly reorder review
 
 You are reviewing inventory for the single shop selected by the authenticated GearStock connector.
