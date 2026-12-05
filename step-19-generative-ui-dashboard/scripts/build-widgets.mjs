@@ -17,7 +17,8 @@ const source=[
  "export const SALES_CHART_WIDGET_HTML = "+JSON.stringify(output["sales-chart"])+";",
  "export const ORDER_FORM_WIDGET_HTML = "+JSON.stringify(output["order-form"])+";",
  "export const TASK_STATUS_WIDGET_HTML = "+JSON.stringify(output["task-status"])+";",
+ "export const DASHBOARD_WIDGET_HTML = "+JSON.stringify(output.dashboard)+";",
  ""
 ].join("\n");
 await writeFile(resolve(root,"src","generated","widgets.ts"),source,"utf8");
-console.log("Embedded four self-contained React MCP App documents.");
+console.log("Embedded five self-contained React MCP App documents.");
