@@ -1,80 +1,125 @@
-# GearStock Step 21 resource setup
+# GearStock Step 21 resource and migration setup
 
-This is a separate product Worker. Do not point it at Step 18, 19 or 20 resources, D1 databases, Hyperdrive configurations, Neon branches or OAuth secrets.
+This capstone is a separate Worker and database. Never point it at Step 18, 19 or 20 resources, D1 databases, Hyperdrive configurations, Neon branches or OAuth secrets.
 
-## 1. Provision three isolated environments
+The repository now has a reproducible Better Auth schema generator, a Neon least-privilege role provisioner, and a Postgres RLS integration test. Generate and review the D1 migration before provisioning cloud resources. Do not deploy during this build-preparation phase.
 
-Use one Cloudflare account. Create a different D1 database and Hyperdrive configuration for each environment. Create three distinct Neon branches (or projects if branch isolation is not sufficient for your contract).
+## 1. Generate the Better Auth D1 schema
 
-### Dev
-```powershell
-npx wrangler d1 create gearstock-auth-step-21
-```
-
-### Staging
-```powershell
-npx wrangler d1 create gearstock-auth-step-21-staging
-```
-
-### Production
-```powershell
-npx wrangler d1 create gearstock-auth-step-21-production
-```
-
-Create three Hyperdrive configs in Cloudflare Dashboard → Workers & Pages → Hyperdrive. Each must connect to its own Neon branch, use runtime application credentials, and have query caching disabled for mutable inventory data. Put the IDs into the matching HYPERDRIVE_SHARED entries in wrangler.jsonc.
-
-Create Neon branches such as gearstock-step-21-dev, gearstock-step-21-staging, and gearstock-step-21-production. Keep admin connection URLs outside the repository in .migration.env.
-
-## 2. Generate Better Auth D1 migrations
+From this directory:
 
 ```powershell
+npm install
 Copy-Item .dev.vars.example .dev.vars
 Copy-Item .migration.env.example .migration.env
-npx auth generate
+npm run auth:migration:generate
+npm run auth:migration:check
 ```
 
-Review generated SQL and save it as the first D1 migration under migrations/. Confirm it includes Better Auth user/session/account/verification tables and the organization/member/invitation tables used by this project. The checked-in migrations/0002_security.sql adds one-time action confirmations and tool audit records.
+This runs the pinned Better Auth CLI against `auth.schema.config.ts`, generates the Drizzle SQLite schema, creates a migration and packages it as:
 
-Apply locally before remote:
+- `db/auth-schema.ts` — generated schema for review and future regeneration
+- `migrations/0001_better_auth.sql` — the D1 migration consumed by Wrangler
+
+The CLI configuration imports the same plugin factory used by the Worker, so core auth, organizations, JWT and MCP OAuth tables are generated from the real runtime plugin composition. Its CIMD fetcher is a network-disabled stub; only the deployed Worker uses the hardened Cloudflare socket transport.
+
+**Review the generated SQL before applying it.** Confirm it includes Better Auth's user/session/account/verification tables, organization/member/invitation tables, JWT signing-key storage and the OAuth tables required by the MCP plugin. Commit `db/auth-schema.ts` and `migrations/0001_better_auth.sql`; never commit `.dev.vars` or `.migration.env`.
+
+The checked-in `migrations/0002_security.sql` adds the Step 21 one-time action confirmations and tool audit records. Wrangler applies the D1 migrations in filename order.
+
+## 2. Apply D1 migrations (development only)
+
+After a real development D1 database has been created and its ID added to the top-level `AUTH_DB` binding in `wrangler.jsonc`, apply locally first:
 
 ```powershell
 npx wrangler d1 migrations apply AUTH_DB --local
+```
+
+Then apply to the development database only:
+
+```powershell
 npx wrangler d1 migrations apply AUTH_DB --remote
-npx wrangler d1 migrations apply AUTH_DB --remote --env staging
-npx wrangler d1 migrations apply AUTH_DB --remote --env production
 ```
 
-Check the selected database name before every remote migration. Never run a production migration against the dev database.
+The staging and production bindings intentionally remain placeholders until the deployment phase. Before every remote command, verify the target database name and environment in `wrangler.jsonc`.
 
-## 3. Create the Postgres runtime role
+## 3. Provision the development Neon runtime role
 
-On each Neon branch, use an admin connection to create a dedicated runtime role. It must not own the business tables and must not have BYPASSRLS.
+Create a dedicated Neon project or branch for Step 21 development, separate from every earlier step. In `.migration.env`, set `NEON_ADMIN_DATABASE_URL_DEV` to the branch's owner/admin connection string and set `GEARSTOCK_APP_PASSWORD_DEV` to a unique random alphanumeric secret of at least 32 characters.
 
-```sql
-CREATE ROLE gearstock_app LOGIN PASSWORD 'REPLACE_WITH_A_UNIQUE_SECRET';
-GRANT CONNECT ON DATABASE neondb TO gearstock_app;
-GRANT USAGE ON SCHEMA public TO gearstock_app;
+Run:
+
+```powershell
+npm run db:provision-role:dev
 ```
 
-Use different credentials per environment. Set the matching password in that environment's Hyperdrive connection. The inventory migration grants table privileges to this role.
+The script creates or resets `gearstock_app` with `NOSUPERUSER`, `NOBYPASSRLS`, `NOCREATEDB`, `NOCREATEROLE`, `NOINHERIT` and `NOREPLICATION`. It grants only database CONNECT and public-schema USAGE. It refuses role memberships and table ownership. The inventory migration grants the required table privileges.
 
-## 4. Apply Neon migrations
+Set `NEON_APP_DATABASE_URL_DEV` in `.migration.env` to the same branch, using the `gearstock_app` username and the password you just set. Never use the admin URL for application traffic or the tenant-isolation test.
 
-Set these variables in the ignored .migration.env file: NEON_ADMIN_DATABASE_URL_DEV, NEON_ADMIN_DATABASE_URL_STAGING and NEON_ADMIN_DATABASE_URL_PRODUCTION.
+Apply the business schema:
 
 ```powershell
 npm run db:migrate:dev
-npm run db:migrate:staging
-npm run db:migrate:production
 ```
 
-The script requires an explicit environment variable and does not reuse a shared default URL.
+The migration runner verifies that the runtime role is least-privilege and not a table owner before applying SQL. It uses a per-environment advisory lock and records each migration in `public.schema_migrations`.
 
-## 5. Configure environment URLs and secrets
+## 4. Run the actual PostgreSQL RLS integration test
 
-Replace the Worker names' placeholder URLs and binding IDs in wrangler.jsonc. The dev, staging and production MCP origins must be different.
+```powershell
+npm run test:tenant
+```
 
-Create independent Better Auth and request-state HMAC secrets for every environment. Keep dev values in ignored .dev.vars; set deployed values through Wrangler secrets:
+The test connects as `gearstock_app`, not as the Neon owner. It checks role attributes and memberships, confirms RLS and FORCE RLS on all ten inventory tables, verifies tenant policy expressions, creates synthetic Tenant A and Tenant B rows in one transaction, and verifies cross-tenant reads, updates, deletes and inserts are blocked. It also checks that requests without a tenant context see no inventory rows. All synthetic rows are rolled back.
+
+Use a dedicated disposable development branch for this test. Do not point it at a customer's database.
+
+The Step 21 GitHub Actions workflow runs the same database role, migrations and RLS integration test against a disposable PostgreSQL service. This is a reproducible database-engine test; the separate Neon test is still required before a live pilot.
+
+## 5. Seed two synthetic demo shops after authentication exists
+
+Create two separate development test users through the GearStock sign-up flow. Each new user receives a separate organization. Do not manually insert Better Auth organization records.
+
+Read the organization IDs from the development D1 database:
+
+```powershell
+npx wrangler d1 execute gearstock-auth-step-21 --remote --command "SELECT id, name, slug FROM organization ORDER BY createdAt DESC LIMIT 10"
+```
+
+Put two distinct organization IDs into `GEARSTOCK_DEMO_ORG_A_ID` and `GEARSTOCK_DEMO_ORG_B_ID` in the ignored `.migration.env`. Then run:
+
+```powershell
+npm run db:seed-demo
+```
+
+The seed script uses the non-owner runtime database URL and transaction-scoped tenant context. It creates synthetic suppliers, parts, balances, supplier offers and opening ledger entries for each organization. It is idempotent and never sends orders or contacts a supplier. The seeded records are demonstration data, not evidence of customer validation.
+
+## 6. Staging and production resources (deployment phase)
+
+Do not create these until the development schema, RLS test and app-level build are accepted. When the deployment phase starts, provision a separate D1 database and Neon branch for each environment. A different Hyperdrive configuration must point to each branch using that environment's `gearstock_app` runtime credentials. Query caching must remain disabled for mutable inventory data.
+
+D1 creation commands:
+
+```powershell
+npx wrangler d1 create gearstock-auth-step-21
+npx wrangler d1 create gearstock-auth-step-21-staging
+npx wrangler d1 create gearstock-auth-step-21-production
+```
+
+Create Hyperdrive configurations in Cloudflare Dashboard → Workers & Pages → Hyperdrive. Add the returned IDs to the matching `HYPERDRIVE_SHARED` bindings in `wrangler.jsonc`. Add each D1 database ID to its matching `AUTH_DB` binding. Never reuse resource IDs between environments.
+
+Provider dashboards:
+
+- Cloudflare: https://dash.cloudflare.com/ — Workers & Pages, D1 and Hyperdrive
+- Neon: https://console.neon.tech/ — create isolated projects/branches, copy owner and runtime connection strings
+- Better Auth CLI reference: https://better-auth.com/docs/concepts/cli
+
+## 7. Configure endpoint URLs and secrets (deployment phase)
+
+Update the three environment URL values in `wrangler.jsonc` only after the Worker names/domains are decided. Dev, staging and production MCP resource origins must be distinct.
+
+Use different random secrets per environment. Keep development values in ignored `.dev.vars`; set remote values through Wrangler:
 
 ```powershell
 npx wrangler secret put BETTER_AUTH_SECRET
@@ -85,11 +130,12 @@ npx wrangler secret put BETTER_AUTH_SECRET --env production
 npx wrangler secret put REQUEST_STATE_HMAC_SECRET --env production
 ```
 
-Never reuse one secret across environments or commit secret values.
+Never commit secret values, connection strings, tokens or `.dev.vars`/ `.migration.env`.
 
-## 6. Verify before deploy
+## 8. Pre-deployment verification
 
 ```powershell
+npm run auth:migration:check
 npm run environments:check
 npm run architecture:check
 npm run architecture:self-test
@@ -99,6 +145,10 @@ npm run typecheck
 npm test
 ```
 
-For deployed resources, use npm run environments:check -- --require-provisioned.
+After actual resource IDs and endpoint URLs have been entered:
 
-The checker can detect placeholders and duplicate IDs; it cannot prove that a real ID points to the intended Cloudflare or Neon resource. Compare every ID manually in both provider dashboards.
+```powershell
+npm run environments:check -- --require-provisioned
+```
+
+The checker catches placeholders and duplicate IDs; it cannot prove that an ID points to the intended Cloudflare or Neon resource. Compare every ID against both provider dashboards before deploying.
