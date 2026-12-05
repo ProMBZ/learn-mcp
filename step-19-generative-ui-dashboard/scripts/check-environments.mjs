@@ -15,7 +15,7 @@ function unique(values, label) {
     throw new Error(label + " must be present and unique across all environments.");
   }
 }
-if (config.name !== "learn-mcp-step-18") throw new Error("Unexpected top-level Worker name.");
+if (config.name !== "learn-mcp-step-19") throw new Error("Unexpected top-level Worker name.");
 unique(environments.map((x) => x.value?.d1_databases?.[0]?.database_name), "D1 database names");
 unique(environments.map((x) => x.value?.d1_databases?.[0]?.database_id), "D1 database IDs");
 unique(environments.map((x) => x.value?.kv_namespaces?.[0]?.id), "KV namespace IDs");
@@ -41,7 +41,7 @@ for (const { name, value } of environments) {
     ...(value.queues?.consumers ?? []).map((b) => b.queue),
     ...(value.queues?.consumers ?? []).map((b) => b.dead_letter_queue).filter(Boolean),
   ];
-  if (queueNames.some((queue) => !queue.includes("step-18"))) throw new Error(name + " has a Queue name outside Step 18.");
+  if (queueNames.some((queue) => !queue.includes("step-19"))) throw new Error(name + " has a Queue name outside Step 18.");
   if ((value.migrations ?? []).map((m) => m.tag).join(",") !== "v1,v2") {
     throw new Error(name + " must preserve Durable Object migrations v1,v2.");
   }
