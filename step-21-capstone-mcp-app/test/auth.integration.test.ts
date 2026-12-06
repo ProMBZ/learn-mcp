@@ -1,11 +1,32 @@
 import {env} from "cloudflare:workers";
+import {readFile} from "node:fs/promises";
 import {describe,expect,it} from "vitest";
 import {createAuth} from "../src/auth";
 import type {Env} from "../src/types";
 
+async function ensureD1Schema(bindings:Env):Promise<void>{
+ const existing=await bindings.AUTH_DB.prepare(
+  "SELECT name FROM sqlite_master WHERE type='table' AND name='user'"
+ ).first<{name:string}>();
+ if(existing)return;
+ const authSql=await readFile(new URL("../migrations/0001_better_auth.sql",import.meta.url),"utf8");
+ for(const statement of authSql.split("--> statement-breakpoint").map(value=>value.trim()).filter(Boolean)){
+  await bindings.AUTH_DB.exec(statement);
+ }
+ const securitySql=await readFile(new URL("../migrations/0002_security.sql",import.meta.url),"utf8");
+ for(const statement of securitySql.split(";").map(value=>value.trim()).filter(Boolean)){
+  await bindings.AUTH_DB.exec(statement);
+ }
+ const verify=await bindings.AUTH_DB.prepare(
+  "SELECT count(*) AS count FROM sqlite_master WHERE type='table' AND name IN ('user','session','organization','member','gearstock_action_confirmations','gearstock_tool_audit')"
+ ).first<{count:number}>();
+ if(Number(verify?.count)!==6)throw new Error("The committed D1 migrations did not create every required authentication and security table.");
+}
+
 describe("Better Auth D1 integration",()=>{
  it("creates a user, a default organization, membership and active session using the committed schema",async()=>{
   const bindings=env as unknown as Env;
+  await ensureD1Schema(bindings);
   const auth=createAuth(bindings);
   const email="gearstock-"+crypto.randomUUID()+"@example.invalid";
   const response=await auth.handler(new Request(bindings.AUTH_BASE_URL+"/api/auth/sign-up/email",{
