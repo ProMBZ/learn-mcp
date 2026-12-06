@@ -34,3 +34,38 @@ export async function consumeWriteRateLimit(tenant:TenantContext,max=20,windowSe
   return {allowed:true,retryAfterSeconds:0};
  });
 }
+
+
+/** Control-plane routing only. SECURITY DEFINER functions are the only access
+ * the runtime role has to the global Stripe identifier directory. */
+async function withBillingControlDatabase<T>(operation:(client:Client)=>Promise<T>):Promise<T>{
+ const client=new Client({connectionString:env.HYPERDRIVE_SHARED.connectionString,application_name:"gearstock-step-21-billing-control"});
+ client.on("error",error=>console.error("Billing control database client error:",error.name));
+ await client.connect();
+ try{return await operation(client);}
+ finally{await client.end().catch((error:unknown)=>console.error("Billing control DB close failed:",error instanceof Error?error.name:"unknown"));}
+}
+async function lookupBillingDirectory(functionName:"lookup_billing_org_for_checkout"|"lookup_billing_org_for_customer",value:string):Promise<string|null>{
+ if(!value||value.length>255)throw new Error("A valid Stripe identifier is required.");
+ return withBillingControlDatabase(async(client)=>{
+  const result=await client.query("SELECT public."+functionName+"($1) AS org_id",[value]);
+  const orgId=result.rows[0]?.org_id;
+  return typeof orgId==="string"&&orgId.length>0?orgId:null;
+ });
+}
+export function lookupBillingOrgByCheckoutSession(sessionId:string):Promise<string|null>{
+ return lookupBillingDirectory("lookup_billing_org_for_checkout",sessionId);
+}
+export function lookupBillingOrgByCustomer(customerId:string):Promise<string|null>{
+ return lookupBillingDirectory("lookup_billing_org_for_customer",customerId);
+}
+export function recordBillingCheckoutDirectory(sessionId:string,orgId:string):Promise<void>{
+ return withBillingControlDatabase(async(client)=>{
+  await client.query("SELECT public.record_billing_checkout_directory($1,$2)",[sessionId,orgId]);
+ });
+}
+export function recordBillingCustomerDirectory(customerId:string,orgId:string):Promise<void>{
+ return withBillingControlDatabase(async(client)=>{
+  await client.query("SELECT public.record_billing_customer_directory($1,$2)",[customerId,orgId]);
+ });
+}
