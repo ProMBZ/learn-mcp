@@ -1,4 +1,5 @@
-Live MCP URL: pending deployment
+Live MCP URL: https://learn-mcp-step-02.ai-coders.workers.dev/mcp
+Health URL: https://learn-mcp-step-02.ai-coders.workers.dev/
 
 # Step 02: Designing Good Tools
 
@@ -52,25 +53,25 @@ Record the exact \`/mcp\` URL printed by Wrangler here. It is intentionally not 
 
 ## Client verification
 
-- Claude Desktop / claude.ai: pending deployment and connector setup.
-- ChatGPT: deferred until the core steps are verified in Claude.
-- Screenshots: pending.
+- Claude Desktop / claude.ai: connected and verified. The model selected the appropriate notes tools for listing, creating, reading and deleting notes.
+- ChatGPT: connected and verified with the same notes-tool flows.
+- Screenshot `claude.png`: committed evidence.
+- Screenshot `chatgpt.png`: committed evidence.
 
 ## Verification status
 
-Implementation committed; it has not yet been installed, typechecked, tested, deployed or connected to a client in the learner's environment. Do not treat the existence of the tests as proof they pass.
+The implementation was installed, checked locally, deployed to Cloudflare and verified through both supported chat clients.
 
 | Check | Status |
 | --- | --- |
 | GitHub files committed | Complete |
-| KV namespace created and ID configured | Pending |
-| \`npm install\` | Pending |
-| \`npm run typecheck\` | Pending |
-| \`npm test\` | Pending |
-| MCP Inspector | Pending |
-| Cloudflare deployment | Pending |
-| Claude connection | Pending |
-| ChatGPT connection | Deferred |
+| KV namespace created and ID configured | Passed |
+| \`npm install\` | Passed |
+| \`npm run typecheck\` | Passed |
+| \`npm test\` | Passed |
+| Cloudflare deployment | Passed |
+| Claude connection | Passed |
+| ChatGPT connection | Passed |
 
 ## Reflection
 
