@@ -78,11 +78,11 @@ The repository includes 25 intent cases in evals/inventory-cases.json. CI valida
 | Evidence | Status |
 | --- | --- |
 | Local verifier for Steps 12–21 | PASS on 5 December 2026 at baseline 26b9410; this predates the latest auth adapter and billing changes, so rerun after pulling the current branch |
-| Step 21 local Vitest suite | PASS; 14/14 tests on the previous local run. New billing and quota tests require a fresh run |
-| Expanded Step 21 CI (run 47512827799) | PASS on the earlier commit; it predates the Drizzle runtime adapter and Stripe billing additions. Do not treat it as CI evidence for the latest code |
-| Better Auth schema and D1 migration | Generated locally, validated and committed in 7cbce40. Runtime Drizzle adapter and snake_case raw SQL alignment were added after that commit; fresh CI and a local auth smoke test are pending |
-| Postgres RLS integration in CI | Earlier CI proved isolation for the ten inventory tables. Current test now includes three billing tables and protected Stripe routing; fresh CI and live Neon verification remain outstanding |
-| Stripe billing code and CI guard | Implemented in test mode only; awaiting the new CI run. No Stripe test account, products, prices, secrets, hosted checkout or webhook have been connected yet |
+| Step 21 local Vitest suite | PASS in GitHub CI run 47622083200: 24/24 tests across 5 files, including Better Auth D1 signup/org/session, Stripe safeguards, quota state transitions and inventory math |
+| Expanded Step 21 CI (run 47622083200) | PASS on commit 16eaaadd; all migration, environment, billing, architecture, Postgres role, migration, demo seed, 13-table RLS, Worker/React typecheck and 24 Worker tests passed |
+| Better Auth schema and D1 migration | Generated and committed in 7cbce40; Drizzle D1 adapter and raw SQL physical column mapping validated; CI integration test creates a user, default organization, membership and active session |
+| Postgres RLS integration in CI | PASS in run 47622083200 across 10 inventory and 3 billing tables, including protected Stripe directory lookup and access denial; live Neon verification remains outstanding |
+| Stripe billing code and CI guard | PASS static architecture/safeguard checks in run 47622083200. Checkout, Customer Portal, async payments, subscription/invoice events and quotas are implemented; no external Stripe account, products, prices, secrets, checkout or webhook has been connected yet |
 | Two-shop demo seed | PASS in CI; seeded twice and verified three parts, one supplier, three offers and three movement entries per tenant with no cross-tenant visibility |
 | Live Neon cross-tenant test | Not run; requires a dedicated disposable Neon branch and runtime-role URL |
 | Claude Desktop / claude.ai client session | Not run |
@@ -90,7 +90,7 @@ The repository includes 25 intent cases in evals/inventory-cases.json. CI valida
 | Customer discovery and acceptance sign-off | Not conducted |
 | Staging and production | Not provisioned or deployed |
 
-Latest expanded CI evidence: https://github.com/ProMBZ/learn-mcp/actions/runs/47512827799
+Latest expanded CI evidence: https://github.com/ProMBZ/learn-mcp/actions/runs/47622083200
 
 ## Three-minute product demo script
 
@@ -130,7 +130,8 @@ Proposed first service to validate: **inventory baseline and replenishment setup
 ## Release checklist
 
 - [ ] Create isolated D1 and Neon resources for dev, staging and production.
-- [x] Generate, review and commit db/auth-schema.ts, migrations/0001_better_auth.sql and the Step 21 package lock (commit 7cbce40). The subsequent Drizzle adapter dependency was added later; verify the lock remains current with npm install.
+- [x] Generate, review and commit db/auth-schema.ts and migrations/0001_better_auth.sql (commit 7cbce40).
+- [x] Align package-lock.json with package.json, including the Better Auth Drizzle adapter, and use npm ci in Step 21 CI.
 - [ ] Create the non-owner gearstock_app Postgres role without BYPASSRLS.
 - [ ] Apply the inventory schema to the development Neon branch.
 - [ ] Run npm run test:tenant against a dedicated disposable Neon branch.
