@@ -42,6 +42,7 @@ The app screens are an enhancement, not a dependency. All operations remain avai
 
 1. **Company-scoped resources and a weekly stock-check prompt.** Supplier terms and the parts catalogue are discoverable as resource URIs for the selected shop. A weekly_stock_check prompt gives staff a repeatable workflow. Putting terms only into the global system prompt would not be company-editable or cleanly addressable by the host. Operating cost: a small number of tenant-scoped Postgres reads and no new Cloudflare service.
 2. **Skills over MCP.** The weekly-reorder-review Skill explains how to use the low-stock output, compare recorded offers and prepare a draft without treating the draft as an order. A manually pasted prompt would drift between users and sessions. Clients without Skills support can use weekly_stock_check plus the ordinary tools. Operating cost: a bundled Markdown asset and maintenance; no separate infrastructure.
+3. **Company subscriptions and usage metering (Stripe test mode only).** Each company starts on Free with 500 monthly MCP tool calls; Pro and Team are 10,000 and 50,000 monthly calls. A tenant-keyed CompanyUsage Durable Object serializes quota updates and deduplicates the same MCP request ID. A manager can create a hosted Stripe Checkout link for Pro or Team; the user completes checkout outside the chat. Signed webhooks update the company plan only after Stripe confirms the subscription. Company billing rows use forced RLS; global Stripe identifier routing tables are not readable by the runtime role and are exposed only through narrow SECURITY DEFINER functions. This adds a paid-pilot path and enforces usage per company rather than trusting caller-supplied tenant data or Stripe metadata. Operating cost: one Durable Object per active company and Stripe payment-processing fees; exact payment fees and plan prices must be confirmed in the Stripe test account. **No Stripe account, products, prices, secrets or deployed webhook have been connected yet; live mode is explicitly rejected.**
 
 ## Extras deliberately not selected
 
@@ -52,7 +53,7 @@ The app screens are an enhancement, not a dependency. All operations remain avai
 - Durable Objects: no multi-turn draft state is required; PO drafts are durable relational records and the confirmation workflow is bound to the exact arguments.
 - Queues, Workflows and Tasks: current stock writes and PO operations are short database transactions; bulk catalogue import and long-running approval orchestration are not in v1.
 - Events: no client notification destination or subscription requirement has been validated.
-- Self-serve billing and directory listing: this is a capstone / early pilot; invoice a bespoke pilot rather than introduce billing infrastructure without validated demand.
+- Public directory listing: no public app directory or marketplace listing is being pursued before client validation.
 
 ## Security and correctness decisions
 
@@ -77,6 +78,7 @@ The repository includes 25 intent cases in evals/inventory-cases.json. CI valida
 | Expanded Step 21 CI | PASS; auth migration generation, role provisioning, inventory migration, repeated two-tenant demo seed, demo seed isolation/idempotency, RLS integration, strict typecheck and 14/14 Worker tests |
 | Better Auth schema generator | PASS in CI; all 15 core, organization, JWT and MCP OAuth tables generated and validated. The generated SQL still needs to be produced locally, reviewed and committed |
 | Postgres RLS integration in CI | PASS against a disposable PostgreSQL 17 service; live Neon verification remains outstanding
+| Stripe billing code and CI guard | Implemented in test mode only; awaiting the new CI run. No Stripe test account, hosted checkout or webhook has been connected yet
 | Two-shop demo seed | PASS in CI; seeded twice and verified three parts, one supplier, three offers and three movement entries per tenant with no cross-tenant visibility |
 | Live Neon cross-tenant test | Not run; requires a dedicated disposable Neon branch and runtime-role URL |
 | Claude Desktop / claude.ai client session | Not run |
