@@ -1,5 +1,7 @@
+/// <reference types="vite/client" />
 import {env} from "cloudflare:workers";
-import {readFile} from "node:fs/promises";
+import authMigration from "../migrations/0001_better_auth.sql?raw";
+import securityMigration from "../migrations/0002_security.sql?raw";
 import {describe,expect,it} from "vitest";
 import {createAuth} from "../src/auth";
 import type {Env} from "../src/types";
@@ -9,12 +11,10 @@ async function ensureD1Schema(bindings:Env):Promise<void>{
   "SELECT name FROM sqlite_master WHERE type='table' AND name='user'"
  ).first<{name:string}>();
  if(existing)return;
- const authSql=await readFile(new URL("../migrations/0001_better_auth.sql",import.meta.url),"utf8");
- for(const statement of authSql.split("--> statement-breakpoint").map(value=>value.trim()).filter(Boolean)){
+ for(const statement of authMigration.split("--> statement-breakpoint").map(value=>value.trim()).filter(Boolean)){
   await bindings.AUTH_DB.exec(statement);
  }
- const securitySql=await readFile(new URL("../migrations/0002_security.sql",import.meta.url),"utf8");
- for(const statement of securitySql.split(";").map(value=>value.trim()).filter(Boolean)){
+ for(const statement of securityMigration.split(";").map(value=>value.trim()).filter(Boolean)){
   await bindings.AUTH_DB.exec(statement);
  }
  const verify=await bindings.AUTH_DB.prepare(
