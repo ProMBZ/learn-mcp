@@ -9,7 +9,7 @@ type PlanKey="free"|"pro"|"team";
 interface CompanyPlan {planKey:PlanKey;status:string;monthlyToolLimit:number;currentPeriodEnd:string|null;}
 interface UsageSnapshot {month:string;used:number;limit:number;remaining:number;}
 interface StripeEvent {id:string;type:string;created:number;data?:{object?:Record<string,unknown>};}
-const EXEMPT_TOOLS=new Set(["get_my_plan","create_checkout_session"]);
+const EXEMPT_TOOLS=new Set(["get_my_plan","create_checkout_session","create_billing_portal_session"]);
 
 function asRecord(value:unknown):Record<string,unknown>{
  return typeof value==="object"&&value!==null?value as Record<string,unknown>:{};
@@ -105,6 +105,13 @@ async function createCheckoutSession(tenant:TenantContext,planKey:"pro"|"team"):
  if(!isStripeTestSecret(stripeEnv.STRIPE_SECRET_KEY))throw new Error("Stripe must use a test-mode secret key beginning with sk_test_. Live-mode billing is disabled.");
  const priceId=planKey==="pro"?stripeEnv.STRIPE_PRICE_PRO:stripeEnv.STRIPE_PRICE_TEAM;
  if(!/^price_[A-Za-z0-9]+$/.test(priceId??""))throw new Error("The selected Stripe test Price ID is not configured.");
+ const existing=await withTenantDatabase(tenant,async(client)=>{
+  const result=await client.query("SELECT stripe_customer_id,stripe_subscription_id FROM public.company_billing WHERE org_id=$1",[tenant.orgId]);
+  return result.rows[0] as {stripe_customer_id?:string|null;stripe_subscription_id?:string|null}|undefined;
+ });
+ if(existing?.stripe_customer_id||existing?.stripe_subscription_id){
+  throw new Error("This shop already has a Stripe customer or subscription. Use the billing portal instead of creating a second subscription.");
+ }
  const baseUrl=new URL(env.PUBLIC_BASE_URL).origin;
  const params=new URLSearchParams();
  params.set("mode","subscription");
@@ -130,6 +137,29 @@ async function createCheckoutSession(tenant:TenantContext,planKey:"pro"|"team"):
  await recordBillingCheckoutDirectory(sessionId,tenant.orgId);
  return {checkoutUrl:url,sessionId};
 }
+async function createBillingPortalSession(tenant:TenantContext):Promise<string>{
+ if(stripeEnv.DISTRIBUTION_MODE==="public")throw new Error("Billing portal links are disabled in public distribution mode.");
+ if(!isStripeTestSecret(stripeEnv.STRIPE_SECRET_KEY))throw new Error("Stripe must use a test-mode secret key beginning with sk_test_.");
+ const customerId=await withTenantDatabase(tenant,async(client)=>{
+  const result=await client.query("SELECT stripe_customer_id FROM public.company_billing WHERE org_id=$1",[tenant.orgId]);
+  const value=result.rows[0]?.stripe_customer_id;
+  return typeof value==="string"?value:null;
+ });
+ if(!customerId)throw new Error("This shop has no Stripe customer yet. Upgrade to Pro or Team first.");
+ const params=new URLSearchParams();
+ params.set("customer",customerId);
+ params.set("return_url",new URL(env.PUBLIC_BASE_URL).origin+"/billing/success");
+ const response=await fetch("https://api.stripe.com/v1/billing_portal/sessions",{
+  method:"POST",
+  headers:{"authorization":"Bearer "+stripeEnv.STRIPE_SECRET_KEY,"content-type":"application/x-www-form-urlencoded"},
+  body:params
+ });
+ const body=await response.json().catch(()=>({})) as Record<string,unknown>;
+ if(!response.ok)throw new Error("Stripe could not create a billing portal session. Confirm the test customer portal is enabled in Stripe Dashboard.");
+ const url=typeof body.url==="string"?body.url:"";
+ if(!url||new URL(url).origin!=="https://billing.stripe.com")throw new Error("Stripe returned an invalid billing portal URL.");
+ return url;
+}
 export function registerBillingTools(server:McpServer,tenant:TenantContext):void{
  server.registerTool("get_my_plan",{
   title:"View GearStock plan and usage",
@@ -149,7 +179,7 @@ export function registerBillingTools(server:McpServer,tenant:TenantContext):void
   title:"Create a Stripe test-mode upgrade link",
   description:"Create a hosted Stripe Checkout link for a company manager to upgrade the selected shop to Pro or Team. The user must complete hosted checkout outside the chat. Live-mode Stripe keys are rejected.",
   inputSchema:z.object({planKey:z.enum(["pro","team"])}),
-  outputSchema:z.object({planKey:z.enum(["pro","team"]),checkoutUrl:z.string().url(),sessionId:z.string()}),
+  outputSchema:z.object({planKey:z.enum(["pro","team"]),checkoutUrl:z.string(),sessionId:z.string()}),
   annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}
  },async({planKey})=>{
   try{
@@ -157,6 +187,19 @@ export function registerBillingTools(server:McpServer,tenant:TenantContext):void
    return {content:[{type:"text" as const,text:"Stripe test checkout is ready. Open the hosted link outside the chat to review and complete the upgrade: "+result.checkoutUrl}],
     structuredContent:{planKey,checkoutUrl:result.checkoutUrl,sessionId:result.sessionId}};
   }catch(error){return failure("Could not create the Stripe test checkout: "+(error instanceof Error?error.message:"billing error"),{planKey,checkoutUrl:"",sessionId:""});}
+ });
+ server.registerTool("create_billing_portal_session",{
+  title:"Manage the shop's Stripe subscription",
+  description:"Create a Stripe test-mode Customer Portal link so a manager can update payment details or manage/cancel the shop's existing subscription. The link opens outside the chat.",
+  inputSchema:z.object({}),
+  outputSchema:z.object({portalUrl:z.string()}),
+  annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}
+ },async()=>{
+  try{
+   const portalUrl=await createBillingPortalSession(tenant);
+   return {content:[{type:"text" as const,text:"Open this Stripe test-mode customer portal link to manage the shop's subscription: "+portalUrl}],
+    structuredContent:{portalUrl}};
+  }catch(error){return failure("Could not create the Stripe billing portal: "+(error instanceof Error?error.message:"billing error"),{portalUrl:""});}
  });
 }
 function stripeSubscriptionPriceId(value:Record<string,unknown>):string|null{
@@ -167,6 +210,13 @@ function stripeSubscriptionPriceId(value:Record<string,unknown>):string|null{
 }
 function billingStatusFromStripe(status:string):"active"|"past_due"{
  return status==="active"||status==="trialing"?"active":"past_due";
+}
+function stripeSubscriptionPeriodEnd(value:Record<string,unknown>):string|null{
+ const items=asRecord(value.items).data;
+ const first=Array.isArray(items)&&items.length>0?asRecord(items[0]):{};
+ const seconds=typeof first.current_period_end==="number"?first.current_period_end:
+  typeof value.current_period_end==="number"?value.current_period_end:null;
+ return seconds===null?null:new Date(seconds*1000).toISOString();
 }
 async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Record<string,unknown>):Promise<"processed"|"duplicate"|"stale">{
  return withTenantDatabase(tenant,async(client)=>{
@@ -179,25 +229,33 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
   const current=await client.query("SELECT last_stripe_event_created FROM public.company_billing WHERE org_id=$1 FOR UPDATE",[tenant.orgId]);
   const last=Number(current.rows[0]?.last_stripe_event_created??0);
   if(event.created<last)return "stale";
-  if(event.type==="checkout.session.completed"){
+  if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
    const sessionId=typeof object.id==="string"?object.id:"";
    const checkout=await client.query("SELECT plan_key FROM public.billing_checkout_sessions WHERE org_id=$1 AND session_id=$2 FOR UPDATE",[tenant.orgId,sessionId]);
    if(checkout.rowCount!==1)throw new Error("Signed Stripe checkout event does not match a session created for this shop.");
    const planKey=String(checkout.rows[0].plan_key) as PlanKey;
    const customerId=stripeObjectId(object.customer);
    const subscriptionId=stripeObjectId(object.subscription);
-   await client.query("UPDATE public.company_billing SET plan_key=$2,status='active',stripe_customer_id=$3,stripe_subscription_id=$4,last_stripe_event_created=$5,updated_at=now() WHERE org_id=$1",
-    [tenant.orgId,planKey,customerId,subscriptionId,event.created]);
+   const paymentStatus=String(object.payment_status??"");
+   const status=event.type==="checkout.session.async_payment_succeeded"||paymentStatus==="paid"||paymentStatus==="no_payment_required"?"active":"past_due";
+   await client.query("UPDATE public.company_billing SET plan_key=$2,status=$3,stripe_customer_id=$4,stripe_subscription_id=$5,last_stripe_event_created=$6,updated_at=now() WHERE org_id=$1",
+    [tenant.orgId,planKey,status,customerId,subscriptionId,event.created]);
    await client.query("UPDATE public.billing_checkout_sessions SET status='completed',processed_at=now() WHERE org_id=$1 AND session_id=$2",[tenant.orgId,sessionId]);
-  }else if(event.type==="customer.subscription.deleted"){
+  }else if(event.type==="checkout.session.async_payment_failed"){
+   const sessionId=typeof object.id==="string"?object.id:"";
+   await client.query("UPDATE public.company_billing SET status='past_due',last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
+    [tenant.orgId,event.created]);
+   await client.query("UPDATE public.billing_checkout_sessions SET status='expired',processed_at=now() WHERE org_id=$1 AND session_id=$2",
+    [tenant.orgId,sessionId]);
+  }  }else if(event.type==="customer.subscription.deleted"){
    await client.query("UPDATE public.company_billing SET plan_key='free',status='active',stripe_customer_id=NULL,stripe_subscription_id=NULL,current_period_end=NULL,last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
     [tenant.orgId,event.created]);
-  }else if(event.type==="customer.subscription.updated"){
+  }else if(event.type==="customer.subscription.created"||event.type==="customer.subscription.updated"){
    const priceId=stripeSubscriptionPriceId(object);
    const planKey=planKeyForStripePrice(priceId??undefined,stripeEnv.STRIPE_PRICE_PRO,stripeEnv.STRIPE_PRICE_TEAM);
    if(!planKey)throw new Error("Stripe subscription references an unconfigured test Price ID.");
    const status=billingStatusFromStripe(String(object.status??""));
-   const periodEnd=typeof object.current_period_end==="number"?new Date(object.current_period_end*1000).toISOString():null;
+   const periodEnd=stripeSubscriptionPeriodEnd(object);
    await client.query("UPDATE public.company_billing SET plan_key=$2,status=$3,stripe_subscription_id=$4,current_period_end=$5,last_stripe_event_created=$6,updated_at=now() WHERE org_id=$1",
     [tenant.orgId,planKey,status,stripeObjectId(object.id),periodEnd,event.created]);
   }else if(event.type==="invoice.payment_failed"){
@@ -218,11 +276,11 @@ export async function handleStripeWebhook(request:Request,bindings:Env):Promise<
  try{event=JSON.parse(payload) as StripeEvent;}catch{return Response.json({error:"Invalid Stripe event body."},{status:400});}
  if(!event||typeof event.id!=="string"||typeof event.type!=="string"||!Number.isInteger(event.created))return Response.json({error:"Invalid Stripe event envelope."},{status:400});
  const object=asRecord(event.data?.object);
- const supported=new Set(["checkout.session.completed","customer.subscription.updated","customer.subscription.deleted","invoice.payment_failed","invoice.payment_succeeded"]);
+ const supported=new Set(["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","customer.subscription.created","customer.subscription.updated","customer.subscription.deleted","invoice.payment_failed","invoice.payment_succeeded"]);
  if(!supported.has(event.type))return Response.json({received:true,ignored:true});
  let orgId:string|null=null;
  let customerId:string|null=null;
- if(event.type==="checkout.session.completed"){
+ if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"||event.type==="checkout.session.async_payment_failed"){
   const sessionId=typeof object.id==="string"?object.id:"";
   if(!sessionId)return Response.json({error:"Stripe checkout session ID is missing."},{status:400});
   orgId=await lookupBillingOrgByCheckoutSession(sessionId);
