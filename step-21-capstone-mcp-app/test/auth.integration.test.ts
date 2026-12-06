@@ -11,7 +11,8 @@ async function ensureD1Schema(bindings:Env):Promise<void>{
   "SELECT name FROM sqlite_master WHERE type='table' AND name='user'"
  ).first<{name:string}>();
  if(existing)return;
- for(const statement of authMigration.split("--> statement-breakpoint").map(value=>value.trim()).filter(Boolean)){
+ const authSql=authMigration.replace(/^--[^\n]*\n/,"");
+ for(const statement of authSql.split("--> statement-breakpoint").map(value=>value.trim()).filter(Boolean)){
   await bindings.AUTH_DB.exec(statement);
  }
  for(const statement of securityMigration.split(";").map(value=>value.trim()).filter(Boolean)){
