@@ -1,4 +1,5 @@
-Live MCP URL: pending deployment
+Live MCP URL: https://learn-mcp-step-03.ai-coders.workers.dev/mcp
+Health URL: https://learn-mcp-step-03.ai-coders.workers.dev/
 
 # Step 03: Resources and Prompts
 
@@ -51,25 +52,27 @@ Record the exact \`/mcp\` URL printed by Wrangler here. It is intentionally not 
 
 ## Client verification
 
-- Claude Desktop / claude.ai: pending deployment and connector setup.
-- ChatGPT: deferred until the core steps are verified in Claude.
-- Screenshots: pending.
+- Claude web and ChatGPT connected successfully for the four notes tools. In the current hosted connector UIs, prompts and resources are discovered by the server but are not exposed as callable chat actions.
+- MCP Inspector verified the deployed `summarize_notes` prompt and the `note://{id}` resource, including the Friday price list resource.
+- `claude.png`: resource-read evidence from MCP Inspector.
+- `claude-2.png`: prompt execution evidence from MCP Inspector.
+- `chatgpt.png`: ChatGPT tool-connection evidence and its current prompt/resource support limitation.
 
 ## Verification status
 
-Implementation committed; it has not yet been installed, typechecked, tested, deployed or connected to a client in the learner's environment.
+The implementation was installed, checked locally, deployed to Cloudflare and verified through the hosted clients plus MCP Inspector for prompt/resource execution.
 
 | Check | Status |
 | --- | --- |
 | GitHub files committed | Complete |
-| KV namespace created and ID configured | Pending |
-| \`npm install\` | Pending |
-| \`npm run typecheck\` | Pending |
-| \`npm test\` | Pending |
-| MCP Inspector | Pending |
-| Cloudflare deployment | Pending |
-| Claude connection | Pending |
-| ChatGPT connection | Deferred |
+| KV namespace created and ID configured | Passed |
+| \`npm install\` | Passed |
+| \`npm run typecheck\` | Passed |
+| \`npm test\` | Passed |
+| MCP Inspector | Passed: prompt and resource |
+| Cloudflare deployment | Passed |
+| Claude connection | Passed for tools; prompt/resource verified in Inspector |
+| ChatGPT connection | Passed for tools; prompt/resource limitation recorded |
 
 ## Reflection
 

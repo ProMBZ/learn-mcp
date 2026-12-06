@@ -7,7 +7,8 @@
   "kv_namespaces": [
     {
       "binding": "NOTES",
-      "id": "00000000000000000000000000000000"
+      "id": "0a990d52cc0b4240a9d973cec1c7919b",
+      "remote": true
     }
   ]
 }
