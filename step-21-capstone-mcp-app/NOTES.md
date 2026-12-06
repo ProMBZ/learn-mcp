@@ -82,7 +82,7 @@ The repository includes 25 intent cases in evals/inventory-cases.json. CI valida
 | Expanded Step 21 CI (run 47622083200) | PASS on commit 16eaaadd; all migration, environment, billing, architecture, Postgres role, migration, demo seed, 13-table RLS, Worker/React typecheck and 24 Worker tests passed |
 | Better Auth schema and D1 migration | Generated and committed in 7cbce40; Drizzle D1 adapter and raw SQL physical column mapping validated; CI integration test creates a user, default organization, membership and active session |
 | Postgres RLS integration in CI | PASS in run 47622083200 across 10 inventory and 3 billing tables, including protected Stripe directory lookup and access denial; live Neon verification remains outstanding |
-| Stripe billing code and CI guard | PASS static architecture/safeguard checks in run 47622083200. Checkout, Customer Portal, async payments, subscription/invoice events and quotas are implemented; no external Stripe account, products, prices, secrets, checkout or webhook has been connected yet |
+| Stripe billing code and CI guard | Initial implementation passed in run 47622083200; current subscription reconciliation, tenant-bound routing and single-open-checkout hardening are pending the latest CI run. No external Stripe account, products, prices, secrets, checkout or webhook has been connected yet |
 | Two-shop demo seed | PASS in CI; seeded twice and verified three parts, one supplier, three offers and three movement entries per tenant with no cross-tenant visibility |
 | Live Neon cross-tenant test | Not run; requires a dedicated disposable Neon branch and runtime-role URL |
 | Claude Desktop / claude.ai client session | Not run |
