@@ -134,7 +134,7 @@ async function createCheckoutSession(tenant:TenantContext,planKey:"pro"|"team"):
    [tenant.orgId,sessionId,planKey,priceId,tenant.userId]
   );
  });
- await recordBillingCheckoutDirectory(sessionId,tenant.orgId);
+ await recordBillingCheckoutDirectory(tenant,sessionId);
  return {checkoutUrl:url,sessionId};
 }
 async function createBillingPortalSession(tenant:TenantContext):Promise<string>{
@@ -293,7 +293,7 @@ export async function handleStripeWebhook(request:Request,bindings:Env):Promise<
  if(!orgId)return Response.json({error:"The Stripe event is not linked to a GearStock checkout. Stripe may retry after the mapping is available."},{status:503});
  try{
   const tenant:TenantContext={orgId,userId:"system:stripe-webhook",role:"manager",requestId:"stripe:"+event.id};
-  if(customerId)await recordBillingCustomerDirectory(customerId,orgId);
+  if(customerId)await recordBillingCustomerDirectory(tenant,customerId);
   const outcome=await applyStripeEvent(tenant,event,object);
   return Response.json({received:true,outcome});
  }catch(error){
