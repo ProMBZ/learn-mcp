@@ -17,6 +17,18 @@ function requiredUrl():string{
 function assert(condition:unknown,message:string):asserts condition{
  if(!condition)throw new Error(message);
 }
+async function expectUniqueViolation(client:Client,name:string,operation:()=>Promise<unknown>):Promise<void>{
+ await client.query("SAVEPOINT "+name);
+ try{
+  await operation();
+  await client.query("ROLLBACK TO SAVEPOINT "+name);
+  throw new Error("Expected unique constraint to reject "+name+".");
+ }catch(error){
+  await client.query("ROLLBACK TO SAVEPOINT "+name);
+  if((error as {code?:string}).code!=="23505")throw error;
+ }
+}
+
 async function expectRlsViolation(client:Client,name:string,operation:()=>Promise<unknown>):Promise<void>{
  await client.query("SAVEPOINT "+name);
  try {
@@ -89,6 +101,10 @@ async function main():Promise<void>{
   await client.query("INSERT INTO stock_balances(org_id,part_id,on_hand,reserved,incoming) VALUES($1,$2,7,0,0)",[orgA,partA]);
   await client.query("INSERT INTO company_billing(org_id,plan_key,status) VALUES($1,'free','active')",[orgA]);
   await client.query("INSERT INTO billing_checkout_sessions(org_id,session_id,plan_key,stripe_price_id,created_by) VALUES($1,$2,'pro','price_test_pro','test-user-a')",[orgA,sessionA]);
+  await expectUniqueViolation(client,"duplicate_open_checkout",()=>client.query(
+   "INSERT INTO billing_checkout_sessions(org_id,session_id,plan_key,stripe_price_id,created_by) VALUES($1,$2,'team','price_test_team','test-user-a')",
+   [orgA,sessionB],
+  ));
   await client.query("INSERT INTO stripe_webhook_events(event_id,org_id,event_created) VALUES($1,$2,100)",[eventA,orgA]);
 
   await client.query("SELECT set_config('app.tenant_id',$1,true)",[orgB]);
