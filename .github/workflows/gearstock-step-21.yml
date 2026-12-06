@@ -56,6 +56,8 @@ jobs:
           npm run auth:migration:check
       - name: Verify environment configuration
         run: npm run environments:check
+      - name: Verify billing and Stripe test-mode safeguards
+        run: npm run billing:check
       - name: Verify the inventory architecture and evaluation set
         run: |
           npm run architecture:check
