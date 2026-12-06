@@ -158,10 +158,23 @@ async function main():Promise<void>{
   const unscopedBilling=await client.query("SELECT org_id FROM company_billing");
   assert(unscoped.rowCount===0&&unscopedBilling.rowCount===0,"A request without tenant context must not read inventory or billing rows.");
   await expectRlsViolation(client,"global_checkout_directory_direct_read",()=>client.query("SELECT session_id FROM billing_checkout_directory LIMIT 1"));
+
+  await client.query("SELECT set_config('app.tenant_id',$1,true)",[orgB]);
+  await expectRlsViolation(client,"cross_tenant_checkout_directory_write",()=>client.query(
+   "SELECT public.record_billing_checkout_directory($1,$2)",[sessionA,orgA],
+  ));
+  await expectRlsViolation(client,"cross_tenant_customer_directory_write",()=>client.query(
+   "SELECT public.record_billing_customer_directory($1,$2)",["cus_test_"+crypto.randomUUID().replace(/-/g,""),orgA],
+  ));
+
+  await client.query("SELECT set_config('app.tenant_id',$1,true)",[orgA]);
   await client.query("SELECT public.record_billing_checkout_directory($1,$2)",[sessionA,orgA]);
-  await client.query("SELECT public.record_billing_customer_directory($1,$2)",["cus_test_"+crypto.randomUUID().replace(/-/g,""),orgA]);
+  const customerA="cus_test_"+crypto.randomUUID().replace(/-/g,"");
+  await client.query("SELECT public.record_billing_customer_directory($1,$2)",[customerA,orgA]);
   const mapped=await client.query("SELECT public.lookup_billing_org_for_checkout($1) AS org_id",[sessionA]);
-  assert(mapped.rows[0]?.org_id===orgA,"The narrow SECURITY DEFINER lookup must return the shop mapped to the Stripe Checkout session.");
+  const mappedCustomer=await client.query("SELECT public.lookup_billing_org_for_customer($1) AS org_id",[customerA]);
+  assert(mapped.rows[0]?.org_id===orgA&&mappedCustomer.rows[0]?.org_id===orgA,
+   "The narrow SECURITY DEFINER lookup functions must return the tenant that registered each Stripe identifier.");
 
   await client.query("ROLLBACK");
   console.log("PASS: runtime role least privilege, forced RLS on all inventory and billing tables, cross-tenant read/update/delete/insert protection, protected Stripe routing directory and unscoped access denial.");
