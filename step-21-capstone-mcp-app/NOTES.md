@@ -73,24 +73,28 @@ The app screens are an enhancement, not a dependency. All operations remain avai
 
 ## Evaluation and evidence
 
-The repository includes 25 intent cases in evals/inventory-cases.json. CI validates the case structure and coverage; it does not claim an LLM achieved 100% tool-choice accuracy. A true client eval still needs to be run in Claude and ChatGPT and its results recorded here after testing.
+The repository includes 25 intent cases in `evals/inventory-cases.json`. CI validates their structure and coverage; it does not claim an LLM achieved 100% tool-choice accuracy. A real client eval still needs to be run in Claude and ChatGPT and its results recorded here after testing.
 
 | Evidence | Status |
 | --- | --- |
-| Local verifier for Steps 12–21 | PASS on 5 December 2026 at baseline 26b9410; this predates the latest auth adapter and billing changes, so rerun after pulling the current branch |
-| Step 21 local Vitest suite | PASS in GitHub CI run 47622083200: 24/24 tests across 5 files, including Better Auth D1 signup/org/session, Stripe safeguards, quota state transitions and inventory math |
-| Expanded Step 21 CI (run 47622083200) | PASS on commit 16eaaadd; all migration, environment, billing, architecture, Postgres role, migration, demo seed, 13-table RLS, Worker/React typecheck and 24 Worker tests passed |
-| Better Auth schema and D1 migration | Generated and committed in 7cbce40; Drizzle D1 adapter and raw SQL physical column mapping validated; CI integration test creates a user, default organization, membership and active session |
-| Postgres RLS integration in CI | PASS in run 47622083200 across 10 inventory and 3 billing tables, including protected Stripe directory lookup and access denial; live Neon verification remains outstanding |
-| Stripe billing code and CI guard | Initial implementation passed in run 47622083200; current subscription reconciliation, tenant-bound routing and single-open-checkout hardening are pending the latest CI run. No external Stripe account, products, prices, secrets, checkout or webhook has been connected yet |
-| Two-shop demo seed | PASS in CI; seeded twice and verified three parts, one supplier, three offers and three movement entries per tenant with no cross-tenant visibility |
+| Latest Step 21 GitHub CI | PASS in run **47623120704** on commit `694630e`: clean `npm ci`, migration reproducibility, environment/billing/architecture/evaluation guards, disposable Postgres setup, two-tenant seed/idempotency, 13-table RLS, Worker/React typecheck and all 28 Worker tests |
+| Worker Vitest suite | PASS: **28/28 tests across 5 files**, including D1 signup/default organization/session, billing safeguards, quota state transitions and inventory math |
+| Better Auth D1 adapter | PASS: Drizzle adapter uses the committed schema; raw SQL uses physical snake_case columns; integration test creates a user, default shop, membership and active session |
+| PostgreSQL least-privilege role | PASS in CI: `gearstock_app` is not a superuser, table owner or BYPASSRLS role |
+| Inventory and billing tenant isolation | PASS in CI across 10 inventory tables and 3 tenant-owned billing tables; cross-tenant reads, writes, updates and deletes are rejected; protected Stripe routing functions are tested |
+| Stripe architecture checks | PASS in CI: test-only secret enforcement, signature verification code, subscription reconciliation, one open checkout per shop, tenant-bound routing writes and Free-plan preservation on unpaid first checkout |
+| Two-shop synthetic seed | PASS in CI: both shops were seeded twice; three parts, supplier offers and movement rows per shop; isolation and idempotency verified |
+| Local verifier for Steps 12–21 | Historical PASS on 5 December 2026 at baseline `26b9410`; rerun against current branch is still required |
 | Live Neon cross-tenant test | Not run; requires a dedicated disposable Neon branch and runtime-role URL |
-| Claude Desktop / claude.ai client session | Not run |
-| ChatGPT MCP client session | Not run |
-| Customer discovery and acceptance sign-off | Not conducted |
+| Real Stripe test-mode checkout/portal/webhook | Not run; the Stripe account, products, prices, secrets, portal and endpoint are not connected |
+| Claude Desktop / claude.ai session | Not run |
+| ChatGPT MCP session | Not run |
+| Customer discovery and acceptance | Not conducted; `CLIENT.md` is an honest interview and acceptance template |
 | Staging and production | Not provisioned or deployed |
 
-Latest expanded CI evidence: https://github.com/ProMBZ/learn-mcp/actions/runs/47622083200
+Latest successful CI evidence: https://github.com/ProMBZ/learn-mcp/actions/runs/47623120704
+
+
 
 ## Three-minute product demo script
 
@@ -136,14 +140,14 @@ Proposed first service to validate: **inventory baseline and replenishment setup
 - [ ] Create the non-owner gearstock_app Postgres role without BYPASSRLS.
 - [ ] Apply the inventory schema to the development Neon branch.
 - [ ] Run npm run test:tenant against a dedicated disposable Neon branch.
-- [ ] Create Stripe test-mode Pro and Team recurring prices, configure secrets, deploy the test webhook endpoint and complete a full checkout/webhook lifecycle in development.
+- [ ] Create Stripe test-mode Pro and Team recurring prices, configure the test Customer Portal and webhook secrets, deploy development, then verify successful payment, failed/unpaid first payment, renewal, cancellation and portal recovery.
 - [ ] Conduct a real 30-minute customer discovery interview and record the customer's actual workflow, pains, constraints and willingness-to-pay in CLIENT.md.
 - [ ] Run the five CLIENT.md acceptance tests with the shop user and record real results; do not substitute CI results.
 - [ ] Record actual Claude and ChatGPT tool/screen-choice evaluations; the 25-case JSON is the expected test set, not a measured model accuracy score.
 - [x] Historical baseline: the local root verifier passed Steps 12–21 on 5 December 2026 at commit 26b9410.
-- [ ] Re-run the local root verifier for Steps 12–21 after pulling the latest auth, billing and test-harness changes.
+- [ ] Re-run the local root verifier for Steps 12–21 after pulling commit `694630e` or later; preserve the existing uncommitted generated files in Steps 12–20.
 - [ ] Run staging cross-client and manager/staff acceptance tests.
-- [ ] Attach custom domains, set per-environment secrets and deploy staging.
+- [ ] Deploy dev first using `npm run deploy:dev`; complete Neon, ChatGPT and Stripe test-mode verification before proceeding to `npm run deploy:staging` and then production. Deployment scripts validate only the selected environment's IDs/Prices while checking that all environments remain distinct.
 - [ ] Record real evaluation results and customer feedback.
 - [ ] Approve production release and configure rollback.
 
