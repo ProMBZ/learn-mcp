@@ -2,10 +2,10 @@ import {readFile} from "node:fs/promises";
 import {resolve} from "node:path";
 const root=process.cwd();
 const read=path=>readFile(resolve(root,path),"utf8");
-const [config,types,billing,usage,security,server,index,db,migration,example,directoryMigration]=await Promise.all([
+const [config,types,billing,usage,security,server,index,db,migration,example,directoryMigration,checkoutMigration]=await Promise.all([
  read("wrangler.jsonc"),read("src/types.ts"),read("src/billing.ts"),read("src/company-usage.ts"),
  read("src/security.ts"),read("src/server.ts"),read("src/index.ts"),read("src/db.ts"),
- read("db/migrations/002_billing.sql"),read(".dev.vars.example"),read("db/migrations/003_billing_directory_tenant_binding.sql")
+ read("db/migrations/002_billing.sql"),read(".dev.vars.example"),read("db/migrations/003_billing_directory_tenant_binding.sql"),read("db/migrations/004_billing_single_open_checkout.sql")
 ]);
 const parsed=JSON.parse(config);
 const environments=[parsed,parsed.env?.staging,parsed.env?.production];
@@ -69,4 +69,6 @@ if(!example.includes("STRIPE_SECRET_KEY=sk_test_")||!example.includes("STRIPE_WE
 for(const token of ["current_setting('app.tenant_id',true)","IS DISTINCT FROM","ERRCODE = '42501'"]){
  if(!directoryMigration.includes(token))throw new Error("Stripe directory write must verify the current tenant context: "+token);
 }
-console.log("PASS: tenant-scoped plans, atomic quotas, Stripe test-only checkout, signed/idempotent webhooks, tenant-bound Stripe directory writes and environment wiring.");
+if(!checkoutMigration.includes("idx_billing_one_open_checkout_per_org")||!checkoutMigration.includes("WHERE status='open'"))throw new Error("Only one open Stripe subscription checkout may exist per company.");
+if(!billing.includes("hasOpenCheckout")||!billing.includes("wait for Stripe to expire it"))throw new Error("Checkout must reject a second open session.");
+console.log("PASS: tenant-scoped plans, atomic quotas, Stripe test-only checkout, subscription-safe signed webhooks, tenant-bound Stripe directory writes and one-open-checkout enforcement.");
