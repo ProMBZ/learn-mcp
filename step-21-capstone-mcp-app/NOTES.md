@@ -120,6 +120,9 @@ Proposed first service to validate: **inventory baseline and replenishment setup
 - [ ] Apply the inventory schema to the development Neon branch.
 - [ ] Run npm run test:tenant against a dedicated disposable Neon branch.
 - [ ] Create Stripe test-mode Pro and Team recurring prices, configure secrets, deploy the test webhook endpoint and complete a full checkout/webhook lifecycle in development.
+- [ ] Conduct a real 30-minute customer discovery interview and record the customer's actual workflow, pains, constraints and willingness-to-pay in CLIENT.md.
+- [ ] Run the five CLIENT.md acceptance tests with the shop user and record real results; do not substitute CI results.
+- [ ] Record actual Claude and ChatGPT tool/screen-choice evaluations; the 25-case JSON is the expected test set, not a measured model accuracy score.
 - [x] Run the local root verifier for Steps 12–21; all ten selected steps passed on 5 December 2026.
 - [ ] Run staging cross-client and manager/staff acceptance tests.
 - [ ] Attach custom domains, set per-environment secrets and deploy staging.
