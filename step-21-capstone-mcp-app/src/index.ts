@@ -45,7 +45,7 @@ async function handleMcp(request:Request,env:Env,ctx:ExecutionContext,auth:Retur
   const orgClaim=claims[ORG_CLAIM];
   const orgId=typeof orgClaim==="string"?orgClaim:"";
   if(!userId||!orgId)return Response.json({error:"Access token is missing its verified user or shop claim."},{status:403});
-  const member=await env.AUTH_DB.prepare('SELECT role FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1')
+  const member=await env.AUTH_DB.prepare('SELECT role FROM member WHERE organization_id=?1 AND user_id=?2 LIMIT 1')
    .bind(orgId,userId).first<{role:string}>();
   if(!member)return Response.json({error:"You are no longer a member of the selected GearStock shop."},{status:403});
   const role=member.role==="owner"||member.role==="admin"?"manager":"staff";
