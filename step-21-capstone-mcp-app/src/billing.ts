@@ -107,10 +107,14 @@ async function createCheckoutSession(tenant:TenantContext,planKey:"pro"|"team"):
  if(!/^price_[A-Za-z0-9]+$/.test(priceId??""))throw new Error("The selected Stripe test Price ID is not configured.");
  const existing=await withTenantDatabase(tenant,async(client)=>{
   const result=await client.query("SELECT stripe_customer_id,stripe_subscription_id FROM public.company_billing WHERE org_id=$1",[tenant.orgId]);
-  return result.rows[0] as {stripe_customer_id?:string|null;stripe_subscription_id?:string|null}|undefined;
+  const open=await client.query("SELECT session_id FROM public.billing_checkout_sessions WHERE org_id=$1 AND status='open' LIMIT 1",[tenant.orgId]);
+  return {billing:result.rows[0] as {stripe_customer_id?:string|null;stripe_subscription_id?:string|null}|undefined,hasOpenCheckout:open.rowCount===1};
  });
- if(existing?.stripe_customer_id||existing?.stripe_subscription_id){
+ if(existing.billing?.stripe_customer_id||existing.billing?.stripe_subscription_id){
   throw new Error("This shop already has a Stripe customer or subscription. Use the billing portal instead of creating a second subscription.");
+ }
+ if(existing.hasOpenCheckout){
+  throw new Error("This shop already has an open Stripe Checkout session. Complete it or wait for Stripe to expire it before trying again.");
  }
  const baseUrl=new URL(env.PUBLIC_BASE_URL).origin;
  const params=new URLSearchParams();
@@ -208,6 +212,11 @@ function stripeSubscriptionPriceId(value:Record<string,unknown>):string|null{
  const price=asRecord(asRecord(items[0]).price);
  return typeof price.id==="string"?price.id:null;
 }
+function stripeInvoiceSubscriptionId(value:Record<string,unknown>):string|null{
+ const parent=asRecord(value.parent);
+ const details=asRecord(parent.subscription_details);
+ return stripeObjectId(value.subscription)??stripeObjectId(details.subscription);
+}
 function billingStatusFromStripe(status:string):"active"|"past_due"{
  return status==="active"||status==="trialing"?"active":"past_due";
 }
@@ -226,13 +235,15 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
    [event.id,tenant.orgId,event.created]
   );
   if(inserted.rowCount!==1)return "duplicate";
-  const current=await client.query("SELECT last_stripe_event_created FROM public.company_billing WHERE org_id=$1 FOR UPDATE",[tenant.orgId]);
+  const current=await client.query("SELECT last_stripe_event_created,stripe_subscription_id FROM public.company_billing WHERE org_id=$1 FOR UPDATE",[tenant.orgId]);
+  const currentSubscriptionId=typeof current.rows[0]?.stripe_subscription_id==="string"?current.rows[0].stripe_subscription_id:null;
   const last=Number(current.rows[0]?.last_stripe_event_created??0);
   if(event.created<last)return "stale";
   if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
    const sessionId=typeof object.id==="string"?object.id:"";
-   const checkout=await client.query("SELECT plan_key FROM public.billing_checkout_sessions WHERE org_id=$1 AND session_id=$2 FOR UPDATE",[tenant.orgId,sessionId]);
+   const checkout=await client.query("SELECT plan_key,status FROM public.billing_checkout_sessions WHERE org_id=$1 AND session_id=$2 FOR UPDATE",[tenant.orgId,sessionId]);
    if(checkout.rowCount!==1)throw new Error("Signed Stripe checkout event does not match a session created for this shop.");
+   if(checkout.rows[0].status==="expired")return "stale";
    const planKey=String(checkout.rows[0].plan_key) as PlanKey;
    const customerId=stripeObjectId(object.customer);
    const subscriptionId=stripeObjectId(object.subscription);
@@ -247,21 +258,31 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
     [tenant.orgId,event.created]);
    await client.query("UPDATE public.billing_checkout_sessions SET status='expired',processed_at=now() WHERE org_id=$1 AND session_id=$2",
     [tenant.orgId,sessionId]);
+  }else if(event.type==="checkout.session.expired"){
+   const sessionId=typeof object.id==="string"?object.id:"";
+   await client.query("UPDATE public.billing_checkout_sessions SET status='expired',processed_at=now() WHERE org_id=$1 AND session_id=$2 AND status='open'",
+    [tenant.orgId,sessionId]);
   }else if(event.type==="customer.subscription.deleted"){
+   if(stripeObjectId(object.id)!==currentSubscriptionId)return "stale";
    await client.query("UPDATE public.company_billing SET plan_key='free',status='active',stripe_customer_id=NULL,stripe_subscription_id=NULL,current_period_end=NULL,last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
     [tenant.orgId,event.created]);
-  }else if(event.type==="customer.subscription.created"||event.type==="customer.subscription.updated"){
+  }else if(event.type==="customer.subscription.created"||event.type==="customer.subscription.updated"||event.type==="customer.subscription.paused"||event.type==="customer.subscription.resumed"){
+   const subscriptionId=stripeObjectId(object.id);
+   if(!subscriptionId)throw new Error("Stripe subscription event is missing its subscription ID.");
+   if(currentSubscriptionId&&currentSubscriptionId!==subscriptionId)return "stale";
    const priceId=stripeSubscriptionPriceId(object);
    const planKey=planKeyForStripePrice(priceId??undefined,stripeEnv.STRIPE_PRICE_PRO,stripeEnv.STRIPE_PRICE_TEAM);
    if(!planKey)throw new Error("Stripe subscription references an unconfigured test Price ID.");
    const status=billingStatusFromStripe(String(object.status??""));
    const periodEnd=stripeSubscriptionPeriodEnd(object);
-   await client.query("UPDATE public.company_billing SET plan_key=$2,status=$3,stripe_subscription_id=$4,current_period_end=$5,last_stripe_event_created=$6,updated_at=now() WHERE org_id=$1",
-    [tenant.orgId,planKey,status,stripeObjectId(object.id),periodEnd,event.created]);
-  }else if(event.type==="invoice.payment_failed"){
-   await client.query("UPDATE public.company_billing SET status='past_due',last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",[tenant.orgId,event.created]);
-  }else if(event.type==="invoice.payment_succeeded"){
-   await client.query("UPDATE public.company_billing SET status='active',last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",[tenant.orgId,event.created]);
+   await client.query("UPDATE public.company_billing SET plan_key=$2,status=$3,stripe_customer_id=COALESCE(stripe_customer_id,$4),stripe_subscription_id=$5,current_period_end=$6,last_stripe_event_created=$7,updated_at=now() WHERE org_id=$1",
+    [tenant.orgId,planKey,status,stripeObjectId(object.customer),subscriptionId,periodEnd,event.created]);
+  }else if(event.type==="invoice.payment_failed"||event.type==="invoice.payment_succeeded"||event.type==="invoice.paid"){
+   const invoiceSubscriptionId=stripeInvoiceSubscriptionId(object);
+   if(!invoiceSubscriptionId||invoiceSubscriptionId!==currentSubscriptionId)return "stale";
+   const nextStatus=event.type==="invoice.payment_failed"?"past_due":"active";
+   await client.query("UPDATE public.company_billing SET status=$2,last_stripe_event_created=$3,updated_at=now() WHERE org_id=$1",
+    [tenant.orgId,nextStatus,event.created]);
   }
   return "processed";
  });
@@ -276,7 +297,7 @@ export async function handleStripeWebhook(request:Request,bindings:Env):Promise<
  try{event=JSON.parse(payload) as StripeEvent;}catch{return Response.json({error:"Invalid Stripe event body."},{status:400});}
  if(!event||typeof event.id!=="string"||typeof event.type!=="string"||!Number.isInteger(event.created))return Response.json({error:"Invalid Stripe event envelope."},{status:400});
  const object=asRecord(event.data?.object);
- const supported=new Set(["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","customer.subscription.created","customer.subscription.updated","customer.subscription.deleted","invoice.payment_failed","invoice.payment_succeeded"]);
+ const supported=new Set(["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired","customer.subscription.created","customer.subscription.updated","customer.subscription.deleted","customer.subscription.paused","customer.subscription.resumed","invoice.payment_failed","invoice.payment_succeeded","invoice.paid"]);
  if(!supported.has(event.type))return Response.json({received:true,ignored:true});
  let orgId:string|null=null;
  let customerId:string|null=null;
