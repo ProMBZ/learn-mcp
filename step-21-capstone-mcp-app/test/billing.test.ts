@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {billingStatusFromStripe,isStripeTestSecret,planKeyForStripePrice,stripeInvoiceSubscriptionId,verifyStripeSignature} from "../src/billing";
+import {billingStatusFromStripe,isStripeTestSecret,planKeyForStripePrice,shouldPreserveFreePlan,stripeCheckoutPaymentSettled,stripeInvoiceSubscriptionId,verifyStripeSignature} from "../src/billing";
 
 async function sign(payload:string,secret:string,timestamp:number):Promise<string>{
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -19,6 +19,18 @@ describe("Stripe test-mode safeguards",()=>{
   expect(planKeyForStripePrice("price_team","price_pro","price_team")).toBe("team");
   expect(planKeyForStripePrice("price_other","price_pro","price_team")).toBe(null);
   expect(planKeyForStripePrice(undefined,"price_pro","price_team")).toBe(null);
+ });
+ it("activates a paid plan only when Checkout payment settles",()=>{
+  expect(stripeCheckoutPaymentSettled("checkout.session.completed","paid")).toBe(true);
+  expect(stripeCheckoutPaymentSettled("checkout.session.completed","no_payment_required")).toBe(true);
+  expect(stripeCheckoutPaymentSettled("checkout.session.completed","unpaid")).toBe(false);
+  expect(stripeCheckoutPaymentSettled("checkout.session.async_payment_succeeded","unpaid")).toBe(true);
+ });
+ it("preserves the existing Free plan through incomplete or failed first payment",()=>{
+  expect(shouldPreserveFreePlan("free","past_due")).toBe(true);
+  expect(shouldPreserveFreePlan("free","active")).toBe(false);
+  expect(shouldPreserveFreePlan("pro","past_due")).toBe(false);
+  expect(shouldPreserveFreePlan("team","past_due")).toBe(false);
  });
  it("reads legacy and current Stripe invoice subscription references",()=>{
   expect(stripeInvoiceSubscriptionId({subscription:"sub_legacy"})).toBe("sub_legacy");
