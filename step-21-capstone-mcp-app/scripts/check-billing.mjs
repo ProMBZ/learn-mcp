@@ -9,8 +9,19 @@ const [config,types,billing,usage,security,server,index,db,migration,example]=aw
 ]);
 const parsed=JSON.parse(config);
 const environments=[parsed,parsed.env?.staging,parsed.env?.production];
+const requireProvisioned=process.argv.includes("--require-provisioned");
 for(const item of environments){
  if(!item)throw new Error("A Wrangler deployment environment is missing.");
+ if(requireProvisioned){
+  for(const field of ["STRIPE_PRICE_PRO","STRIPE_PRICE_TEAM"]){
+   if(!/^price_[A-Za-z0-9]+$/.test(item.vars?.[field]??"")){
+    throw new Error("Deployment is blocked until "+field+" is a real Stripe test Price ID (price_...).");
+   }
+  }
+  if(item.vars?.DISTRIBUTION_MODE!=="private"){
+   throw new Error("Deployment is blocked unless DISTRIBUTION_MODE is private for the current test-mode build.");
+  }
+ }
  if(!item.durable_objects?.bindings?.some(binding=>binding.name==="COMPANY_USAGE"&&binding.class_name==="CompanyUsage")){
   throw new Error("COMPANY_USAGE binding is missing in a deployment environment.");
  }
