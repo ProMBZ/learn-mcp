@@ -3,6 +3,7 @@ import {registerAppResource,registerAppTool,RESOURCE_MIME_TYPE} from "@modelcont
 import {z} from "zod";
 import {createActionSecurity,installToolSecurity} from "./security";
 import {registerTenantSkills} from "./skills";
+import {registerBillingTools} from "./billing";
 import {markUntrustedBusinessText} from "./security-utils";
 import {
  searchParts,getStockLevels,recordStockMovement,listSuppliers,addSupplier,updateSupplierOffer,
@@ -275,5 +276,6 @@ export function createServer(tenant:TenantContext):McpServer{
  });
 
  registerTenantSkills(server,tenant);
+ registerBillingTools(server,tenant);
  return server;
 }
