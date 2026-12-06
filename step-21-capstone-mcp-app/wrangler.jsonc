@@ -7,7 +7,10 @@
   "vars": {
     "AUTH_BASE_URL": "https://gearstock-inventory-step-21.workers.dev",
     "MCP_RESOURCE": "https://gearstock-inventory-step-21.workers.dev/mcp",
-    "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21.workers.dev"
+    "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21.workers.dev",
+    "STRIPE_PRICE_PRO": "REPLACE_WITH_STRIPE_TEST_PRICE_PRO",
+    "STRIPE_PRICE_TEAM": "REPLACE_WITH_STRIPE_TEST_PRICE_TEAM",
+    "DISTRIBUTION_MODE": "private"
   },
   "d1_databases": [
     {
@@ -39,7 +42,10 @@
       "vars": {
         "AUTH_BASE_URL": "https://gearstock-inventory-step-21-staging.workers.dev",
         "MCP_RESOURCE": "https://gearstock-inventory-step-21-staging.workers.dev/mcp",
-        "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21-staging.workers.dev"
+        "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21-staging.workers.dev",
+        "STRIPE_PRICE_PRO": "REPLACE_WITH_STRIPE_TEST_PRICE_PRO",
+        "STRIPE_PRICE_TEAM": "REPLACE_WITH_STRIPE_TEST_PRICE_TEAM",
+        "DISTRIBUTION_MODE": "private"
       },
       "d1_databases": [
         {
@@ -61,7 +67,23 @@
         "traces": {
           "enabled": true
         }
-      }
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "COMPANY_USAGE",
+            "class_name": "CompanyUsage"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": [
+            "CompanyUsage"
+          ]
+        }
+      ]
     },
     "production": {
       "name": "gearstock-inventory-step-21-production",
@@ -71,7 +93,10 @@
       "vars": {
         "AUTH_BASE_URL": "https://gearstock-inventory-step-21-production.workers.dev",
         "MCP_RESOURCE": "https://gearstock-inventory-step-21-production.workers.dev/mcp",
-        "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21-production.workers.dev"
+        "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21-production.workers.dev",
+        "STRIPE_PRICE_PRO": "REPLACE_WITH_STRIPE_TEST_PRICE_PRO",
+        "STRIPE_PRICE_TEAM": "REPLACE_WITH_STRIPE_TEST_PRICE_TEAM",
+        "DISTRIBUTION_MODE": "private"
       },
       "d1_databases": [
         {
@@ -93,7 +118,39 @@
         "traces": {
           "enabled": true
         }
-      }
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "COMPANY_USAGE",
+            "class_name": "CompanyUsage"
+          }
+        ]
+      },
+      "migrations": [
+        {
+          "tag": "v1",
+          "new_sqlite_classes": [
+            "CompanyUsage"
+          ]
+        }
+      ]
     }
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "COMPANY_USAGE",
+        "class_name": "CompanyUsage"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "CompanyUsage"
+      ]
+    }
+  ]
 }
