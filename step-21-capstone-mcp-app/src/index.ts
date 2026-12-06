@@ -5,6 +5,8 @@ import {createAuth} from "./auth";
 import {consentPage,errorPage,organizationPickerPage,signInPage} from "./pages";
 import {createServer} from "./server";
 import {tokenClaimsMatchResource} from "./security-utils";
+import {billingReturnPage,handleStripeWebhook} from "./billing";
+export {CompanyUsage} from "./company-usage";
 import {ORG_CLAIM,type Env,type TenantContext} from "./types";
 
 function signedOAuthQuery(url:URL):string{
@@ -64,6 +66,9 @@ async function handleMcp(request:Request,env:Env,ctx:ExecutionContext,auth:Retur
 export default {
  async fetch(request:Request,env:Env,ctx:ExecutionContext):Promise<Response>{
   const url=new URL(request.url);
+  if(url.pathname==="/stripe/webhook")return handleStripeWebhook(request,env);
+  if(url.pathname==="/billing/success"&&request.method==="GET")return billingReturnPage("success");
+  if(url.pathname==="/billing/cancel"&&request.method==="GET")return billingReturnPage("cancel");
   const auth=createAuth(env);
   if(url.pathname.startsWith("/api/auth/"))return auth.handler(request);
   if(url.pathname==="/sign-in"&&request.method==="GET")return signInPage(url);
