@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {isStripeTestSecret,planKeyForStripePrice,verifyStripeSignature} from "../src/billing";
+import {billingStatusFromStripe,isStripeTestSecret,planKeyForStripePrice,stripeInvoiceSubscriptionId,verifyStripeSignature} from "../src/billing";
 
 async function sign(payload:string,secret:string,timestamp:number):Promise<string>{
  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
@@ -19,6 +19,18 @@ describe("Stripe test-mode safeguards",()=>{
   expect(planKeyForStripePrice("price_team","price_pro","price_team")).toBe("team");
   expect(planKeyForStripePrice("price_other","price_pro","price_team")).toBe(null);
   expect(planKeyForStripePrice(undefined,"price_pro","price_team")).toBe(null);
+ });
+ it("reads legacy and current Stripe invoice subscription references",()=>{
+  expect(stripeInvoiceSubscriptionId({subscription:"sub_legacy"})).toBe("sub_legacy");
+  expect(stripeInvoiceSubscriptionId({parent:{subscription_details:{subscription:"sub_current"}}})).toBe("sub_current");
+  expect(stripeInvoiceSubscriptionId({customer:"cus_without_subscription"})).toBe(null);
+ });
+ it("only treats active and trialing subscriptions as paid access",()=>{
+  expect(billingStatusFromStripe("active")).toBe("active");
+  expect(billingStatusFromStripe("trialing")).toBe("active");
+  for(const status of ["incomplete","incomplete_expired","past_due","canceled","unpaid","paused","unknown"]){
+   expect(billingStatusFromStripe(status)).toBe("past_due");
+  }
  });
  it("verifies a valid timestamped Stripe signature",async()=>{
   const payload=JSON.stringify({id:"evt_test",type:"checkout.session.completed"});
