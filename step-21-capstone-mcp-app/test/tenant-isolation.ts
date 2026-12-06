@@ -154,6 +154,10 @@ async function main():Promise<void>{
   const unscopedBilling=await client.query("SELECT org_id FROM company_billing");
   assert(unscoped.rowCount===0&&unscopedBilling.rowCount===0,"A request without tenant context must not read inventory or billing rows.");
   await expectRlsViolation(client,"global_checkout_directory_direct_read",()=>client.query("SELECT session_id FROM billing_checkout_directory LIMIT 1"));
+  await client.query("SELECT public.record_billing_checkout_directory($1,$2)",[sessionA,orgA]);
+  await client.query("SELECT public.record_billing_customer_directory($1,$2)",["cus_test_"+crypto.randomUUID().replace(/-/g,""),orgA]);
+  const mapped=await client.query("SELECT public.lookup_billing_org_for_checkout($1) AS org_id",[sessionA]);
+  assert(mapped.rows[0]?.org_id===orgA,"The narrow SECURITY DEFINER lookup must return the shop mapped to the Stripe Checkout session.");
 
   await client.query("ROLLBACK");
   console.log("PASS: runtime role least privilege, forced RLS on all inventory and billing tables, cross-tenant read/update/delete/insert protection, protected Stripe routing directory and unscoped access denial.");
