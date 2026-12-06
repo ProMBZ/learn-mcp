@@ -92,6 +92,21 @@ The repository includes 25 intent cases in evals/inventory-cases.json. CI valida
 
 Latest expanded CI evidence: https://github.com/ProMBZ/learn-mcp/actions/runs/47512827799
 
+## Three-minute product demo script
+
+Use only the two synthetic shops and synthetic parts seeded for the demo. Do not show customer records, secrets or real payment details. Keep this separate from the up-to-ten-minute project defence.
+
+| Time | Show | Say / prove |
+| --- | --- | --- |
+| 0:00–0:25 | Introduce GearStock in the AI client | "A repair shop needs to know what it has, what is running low and what should be ordered. GearStock keeps that workflow inside the AI client the staff already use." |
+| 0:25–0:55 | Ask for a known SKU, then open Parts and stock | Show the model choosing the stock screen from intent; identify on-hand, reserved and incoming as separate quantities. |
+| 0:55–1:25 | Ask what needs replenishment and open Reorder review | Explain that the recommendation considers reserved and incoming stock; supplier offers are manually maintained reference data, not live quotes. |
+| 1:25–2:05 | Prepare a purchase-order draft and open the PO card | Show the draft and selected supplier. Explain that creating a draft is not an order sent to a supplier. |
+| 2:05–2:35 | Show the manager approval boundary | Show the staff role being denied approval, then the manager approval path. Explain the explicit confirmation step before the consequential action. |
+| 2:35–3:00 | Show the KPI dashboard and close | Summarize stock visibility, controlled replenishment and company data isolation. State the pilot pricing hypothesis only as a hypothesis, not validated revenue. |
+
+**Before recording:** rehearse with the local synthetic data, ensure all four screens load, verify the staff and manager accounts are distinct, and avoid showing the Stripe test dashboard or keys. If an AI client does not render an MCP App screen, demonstrate the equivalent plain tools and record that client limitation honestly.
+
 ## Commercial hypothesis
 
 Initial pilot price to validate: **US$99 per shop per month**, with onboarding quoted separately if a shop needs a catalogue cleanup or historical stock import. This is a hypothesis, not a customer-validated price.
@@ -123,8 +138,15 @@ Proposed first service to validate: **inventory baseline and replenishment setup
 - [ ] Conduct a real 30-minute customer discovery interview and record the customer's actual workflow, pains, constraints and willingness-to-pay in CLIENT.md.
 - [ ] Run the five CLIENT.md acceptance tests with the shop user and record real results; do not substitute CI results.
 - [ ] Record actual Claude and ChatGPT tool/screen-choice evaluations; the 25-case JSON is the expected test set, not a measured model accuracy score.
-- [x] Run the local root verifier for Steps 12–21; all ten selected steps passed on 5 December 2026.
+- [x] Historical baseline: the local root verifier passed Steps 12–21 on 5 December 2026 at commit 26b9410.
+- [ ] Re-run the local root verifier for Steps 12–21 after pulling the latest auth, billing and test-harness changes.
 - [ ] Run staging cross-client and manager/staff acceptance tests.
 - [ ] Attach custom domains, set per-environment secrets and deploy staging.
 - [ ] Record real evaluation results and customer feedback.
 - [ ] Approve production release and configure rollback.
+
+## Reflection — complete in your own words before tagging
+
+- What I learned: [write your own reflection]
+- What was hard and how I got past it: [write your own reflection]
+- What I will learn next on my own: [write your own reflection]
