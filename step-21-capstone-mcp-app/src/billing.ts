@@ -235,37 +235,68 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
    [event.id,tenant.orgId,event.created]
   );
   if(inserted.rowCount!==1)return "duplicate";
-  const current=await client.query("SELECT last_stripe_event_created,stripe_subscription_id FROM public.company_billing WHERE org_id=$1 FOR UPDATE",[tenant.orgId]);
+  const current=await client.query(
+   "SELECT last_stripe_event_created,stripe_subscription_id,plan_key FROM public.company_billing WHERE org_id=$1 FOR UPDATE",
+   [tenant.orgId]
+  );
   const currentSubscriptionId=typeof current.rows[0]?.stripe_subscription_id==="string"?current.rows[0].stripe_subscription_id:null;
+  const currentPlanKey=String(current.rows[0]?.plan_key??"free") as PlanKey;
   const last=Number(current.rows[0]?.last_stripe_event_created??0);
   if(event.created<last)return "stale";
+
   if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
    const sessionId=typeof object.id==="string"?object.id:"";
-   const checkout=await client.query("SELECT plan_key,status FROM public.billing_checkout_sessions WHERE org_id=$1 AND session_id=$2 FOR UPDATE",[tenant.orgId,sessionId]);
+   const checkout=await client.query(
+    "SELECT plan_key,status FROM public.billing_checkout_sessions WHERE org_id=$1 AND session_id=$2 FOR UPDATE",
+    [tenant.orgId,sessionId]
+   );
    if(checkout.rowCount!==1)throw new Error("Signed Stripe checkout event does not match a session created for this shop.");
    if(checkout.rows[0].status==="expired")return "stale";
    const planKey=String(checkout.rows[0].plan_key) as PlanKey;
    const customerId=stripeObjectId(object.customer);
    const subscriptionId=stripeObjectId(object.subscription);
    const paymentStatus=String(object.payment_status??"");
-   const status=event.type==="checkout.session.async_payment_succeeded"||paymentStatus==="paid"||paymentStatus==="no_payment_required"?"active":"past_due";
-   await client.query("UPDATE public.company_billing SET plan_key=$2,status=$3,stripe_customer_id=$4,stripe_subscription_id=$5,last_stripe_event_created=$6,updated_at=now() WHERE org_id=$1",
-    [tenant.orgId,planKey,status,customerId,subscriptionId,event.created]);
-   await client.query("UPDATE public.billing_checkout_sessions SET status='completed',processed_at=now() WHERE org_id=$1 AND session_id=$2",[tenant.orgId,sessionId]);
+   const paymentSettled=event.type==="checkout.session.async_payment_succeeded"||paymentStatus==="paid"||paymentStatus==="no_payment_required";
+   if(paymentSettled){
+    await client.query(
+     "UPDATE public.company_billing SET plan_key=$2,status='active',stripe_customer_id=$3,stripe_subscription_id=$4,last_stripe_event_created=$5,updated_at=now() WHERE org_id=$1",
+     [tenant.orgId,planKey,customerId,subscriptionId,event.created]
+    );
+   }else{
+    // Preserve the existing Free plan until Stripe confirms that payment settled.
+    // Keep Stripe IDs so a manager can repair a pending payment in the customer portal.
+    await client.query(
+     "UPDATE public.company_billing SET stripe_customer_id=COALESCE(stripe_customer_id,$2),stripe_subscription_id=$3,last_stripe_event_created=$4,updated_at=now() WHERE org_id=$1",
+     [tenant.orgId,customerId,subscriptionId,event.created]
+    );
+   }
+   await client.query(
+    "UPDATE public.billing_checkout_sessions SET status='completed',processed_at=now() WHERE org_id=$1 AND session_id=$2",
+    [tenant.orgId,sessionId]
+   );
   }else if(event.type==="checkout.session.async_payment_failed"){
    const sessionId=typeof object.id==="string"?object.id:"";
-   await client.query("UPDATE public.company_billing SET status='past_due',last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
-    [tenant.orgId,event.created]);
-   await client.query("UPDATE public.billing_checkout_sessions SET status='expired',processed_at=now() WHERE org_id=$1 AND session_id=$2",
-    [tenant.orgId,sessionId]);
+   // A failed upgrade attempt must not suspend the shop's existing Free allowance.
+   await client.query(
+    "UPDATE public.company_billing SET last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
+    [tenant.orgId,event.created]
+   );
+   await client.query(
+    "UPDATE public.billing_checkout_sessions SET status='expired',processed_at=now() WHERE org_id=$1 AND session_id=$2",
+    [tenant.orgId,sessionId]
+   );
   }else if(event.type==="checkout.session.expired"){
    const sessionId=typeof object.id==="string"?object.id:"";
-   await client.query("UPDATE public.billing_checkout_sessions SET status='expired',processed_at=now() WHERE org_id=$1 AND session_id=$2 AND status='open'",
-    [tenant.orgId,sessionId]);
+   await client.query(
+    "UPDATE public.billing_checkout_sessions SET status='expired',processed_at=now() WHERE org_id=$1 AND session_id=$2 AND status='open'",
+    [tenant.orgId,sessionId]
+   );
   }else if(event.type==="customer.subscription.deleted"){
    if(stripeObjectId(object.id)!==currentSubscriptionId)return "stale";
-   await client.query("UPDATE public.company_billing SET plan_key='free',status='active',stripe_customer_id=NULL,stripe_subscription_id=NULL,current_period_end=NULL,last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
-    [tenant.orgId,event.created]);
+   await client.query(
+    "UPDATE public.company_billing SET plan_key='free',status='active',stripe_customer_id=NULL,stripe_subscription_id=NULL,current_period_end=NULL,last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
+    [tenant.orgId,event.created]
+   );
   }else if(event.type==="customer.subscription.created"||event.type==="customer.subscription.updated"||event.type==="customer.subscription.paused"||event.type==="customer.subscription.resumed"){
    const subscriptionId=stripeObjectId(object.id);
    if(!subscriptionId)throw new Error("Stripe subscription event is missing its subscription ID.");
@@ -275,14 +306,32 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
    if(!planKey)throw new Error("Stripe subscription references an unconfigured test Price ID.");
    const status=billingStatusFromStripe(String(object.status??""));
    const periodEnd=stripeSubscriptionPeriodEnd(object);
-   await client.query("UPDATE public.company_billing SET plan_key=$2,status=$3,stripe_customer_id=COALESCE(stripe_customer_id,$4),stripe_subscription_id=$5,current_period_end=$6,last_stripe_event_created=$7,updated_at=now() WHERE org_id=$1",
-    [tenant.orgId,planKey,status,stripeObjectId(object.customer),subscriptionId,periodEnd,event.created]);
+   if(currentPlanKey==="free"&&status!=="active"){
+    await client.query(
+     "UPDATE public.company_billing SET stripe_customer_id=COALESCE(stripe_customer_id,$2),stripe_subscription_id=$3,current_period_end=$4,last_stripe_event_created=$5,updated_at=now() WHERE org_id=$1",
+     [tenant.orgId,stripeObjectId(object.customer),subscriptionId,periodEnd,event.created]
+    );
+   }else{
+    await client.query(
+     "UPDATE public.company_billing SET plan_key=$2,status=$3,stripe_customer_id=COALESCE(stripe_customer_id,$4),stripe_subscription_id=$5,current_period_end=$6,last_stripe_event_created=$7,updated_at=now() WHERE org_id=$1",
+     [tenant.orgId,planKey,status,stripeObjectId(object.customer),subscriptionId,periodEnd,event.created]
+    );
+   }
   }else if(event.type==="invoice.payment_failed"||event.type==="invoice.payment_succeeded"||event.type==="invoice.paid"){
    const invoiceSubscriptionId=stripeInvoiceSubscriptionId(object);
    if(!invoiceSubscriptionId||invoiceSubscriptionId!==currentSubscriptionId)return "stale";
    const nextStatus=event.type==="invoice.payment_failed"?"past_due":"active";
-   await client.query("UPDATE public.company_billing SET status=$2,last_stripe_event_created=$3,updated_at=now() WHERE org_id=$1",
-    [tenant.orgId,nextStatus,event.created]);
+   if(currentPlanKey==="free"&&nextStatus==="past_due"){
+    await client.query(
+     "UPDATE public.company_billing SET last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
+     [tenant.orgId,event.created]
+    );
+   }else{
+    await client.query(
+     "UPDATE public.company_billing SET status=$2,last_stripe_event_created=$3,updated_at=now() WHERE org_id=$1",
+     [tenant.orgId,nextStatus,event.created]
+    );
+   }
   }
   return "processed";
  });
