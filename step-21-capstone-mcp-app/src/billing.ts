@@ -212,12 +212,12 @@ function stripeSubscriptionPriceId(value:Record<string,unknown>):string|null{
  const price=asRecord(asRecord(items[0]).price);
  return typeof price.id==="string"?price.id:null;
 }
-function stripeInvoiceSubscriptionId(value:Record<string,unknown>):string|null{
+export function stripeInvoiceSubscriptionId(value:Record<string,unknown>):string|null{
  const parent=asRecord(value.parent);
  const details=asRecord(parent.subscription_details);
  return stripeObjectId(value.subscription)??stripeObjectId(details.subscription);
 }
-function billingStatusFromStripe(status:string):"active"|"past_due"{
+export function billingStatusFromStripe(status:string):"active"|"past_due"{
  return status==="active"||status==="trialing"?"active":"past_due";
 }
 function stripeSubscriptionPeriodEnd(value:Record<string,unknown>):string|null{
@@ -301,7 +301,7 @@ export async function handleStripeWebhook(request:Request,bindings:Env):Promise<
  if(!supported.has(event.type))return Response.json({received:true,ignored:true});
  let orgId:string|null=null;
  let customerId:string|null=null;
- if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"||event.type==="checkout.session.async_payment_failed"){
+ if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"||event.type==="checkout.session.async_payment_failed"||event.type==="checkout.session.expired"){
   const sessionId=typeof object.id==="string"?object.id:"";
   if(!sessionId)return Response.json({error:"Stripe checkout session ID is missing."},{status:400});
   orgId=await lookupBillingOrgByCheckoutSession(sessionId);
