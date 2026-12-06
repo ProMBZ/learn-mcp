@@ -35,7 +35,7 @@ for(const item of environments){
 for(const field of ["STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","STRIPE_PRICE_PRO","STRIPE_PRICE_TEAM","DISTRIBUTION_MODE","COMPANY_USAGE"]){
  if(!types.includes(field))throw new Error("Missing Worker Env field: "+field);
 }
-for(const token of ["sk_test_","checkout.session.completed","customer.subscription.updated","customer.subscription.deleted","invoice.payment_failed","invoice.payment_succeeded","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired","customer.subscription.created","billing_portal/sessions","billing.stripe.com","stripe-signature","lookupBillingOrgByCheckoutSession","lookupBillingOrgByCustomer"]){
+for(const token of ["sk_test_","stripeCheckoutPaymentSettled","shouldPreserveFreePlan","checkout.session.completed","customer.subscription.updated","customer.subscription.deleted","invoice.payment_failed","invoice.payment_succeeded","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired","customer.subscription.created","billing_portal/sessions","billing.stripe.com","stripe-signature","lookupBillingOrgByCheckoutSession","lookupBillingOrgByCustomer"]){
  if(!billing.includes(token))throw new Error("Billing module is missing safeguard or event handling: "+token);
 }
 if(!security.includes("checkPlanAndConsumeToolCall")||!security.includes("ADMIN_ONLY")||!security.includes('"create_checkout_session"')||!security.includes('"create_billing_portal_session"')){
