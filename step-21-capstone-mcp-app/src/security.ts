@@ -23,7 +23,7 @@ export interface ActionSecurityService {
  requireToolConfirmation:(input:ConfirmationInput)=>Promise<ConfirmationGate>;
  verifyFallbackConfirmation:(input:{toolName:string;args:Record<string,unknown>;context:ServerContext;confirmationToken?:string;confirmed?:boolean})=>Promise<boolean>;
 }
-const ADMIN_ONLY=new Set(["create_part","add_supplier","update_supplier_offer","update_reorder_settings","update_shop_purchasing_terms","approve_purchase_order","create_checkout_session"]);
+const ADMIN_ONLY=new Set(["create_part","add_supplier","update_supplier_offer","update_reorder_settings","update_shop_purchasing_terms","approve_purchase_order","create_checkout_session","create_billing_portal_session"]);
 const HAS_OWN_QUOTA=new Set<string>();
 
 function failure(message:string):CallToolResult {
