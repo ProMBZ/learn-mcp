@@ -2,10 +2,10 @@ import {readFile} from "node:fs/promises";
 import {resolve} from "node:path";
 const root=process.cwd();
 const read=path=>readFile(resolve(root,path),"utf8");
-const [config,types,billing,usage,security,server,index,db,migration,example]=await Promise.all([
+const [config,types,billing,usage,security,server,index,db,migration,example,directoryMigration]=await Promise.all([
  read("wrangler.jsonc"),read("src/types.ts"),read("src/billing.ts"),read("src/company-usage.ts"),
  read("src/security.ts"),read("src/server.ts"),read("src/index.ts"),read("src/db.ts"),
- read("db/migrations/002_billing.sql"),read(".dev.vars.example")
+ read("db/migrations/002_billing.sql"),read(".dev.vars.example"),read("db/migrations/003_billing_directory_tenant_binding.sql")
 ]);
 const parsed=JSON.parse(config);
 const environments=[parsed,parsed.env?.staging,parsed.env?.production];
@@ -66,4 +66,7 @@ for(const token of ["ENABLE ROW LEVEL SECURITY","FORCE ROW LEVEL SECURITY","REVO
 if(!example.includes("STRIPE_SECRET_KEY=sk_test_")||!example.includes("STRIPE_WEBHOOK_SECRET=whsec_")){
  throw new Error("Local secrets example must show test-mode Stripe placeholders only.");
 }
-console.log("PASS: tenant-scoped plans, atomic quotas, Stripe test-only checkout, signed/idempotent webhooks and environment wiring.");
+for(const token of ["current_setting('app.tenant_id',true)","IS DISTINCT FROM","ERRCODE = '42501'"]){
+ if(!directoryMigration.includes(token))throw new Error("Stripe directory write must verify the current tenant context: "+token);
+}
+console.log("PASS: tenant-scoped plans, atomic quotas, Stripe test-only checkout, signed/idempotent webhooks, tenant-bound Stripe directory writes and environment wiring.");
