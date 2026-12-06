@@ -4,6 +4,7 @@ const BUSINESS_TABLES=[
  "parts","suppliers","supplier_parts","stock_balances","purchase_orders",
  "purchase_order_lines","purchase_order_approvals","shop_settings",
  "stock_movements","gearstock_write_rate_limits",
+ "company_billing","billing_checkout_sessions","stripe_webhook_events",
 ];
 
 function requiredUrl():string{
@@ -34,6 +35,10 @@ async function main():Promise<void>{
  const orgA="tenant-test-a-"+crypto.randomUUID();
  const orgB="tenant-test-b-"+crypto.randomUUID();
  const partA=crypto.randomUUID(),partB=crypto.randomUUID();
+ const sessionA="cs_test_"+crypto.randomUUID().replace(/-/g,"");
+ const sessionB="cs_test_"+crypto.randomUUID().replace(/-/g,"");
+ const eventA="evt_test_"+crypto.randomUUID().replace(/-/g,"");
+ const eventB="evt_test_"+crypto.randomUUID().replace(/-/g,"");
  try{
   const role=await client.query(
    "SELECT current_user,rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,rolreplication,rolinherit FROM pg_roles WHERE rolname=current_user",
@@ -82,6 +87,9 @@ async function main():Promise<void>{
    [orgA,partA,"TENANT-A-"+partA.slice(0,8)],
   );
   await client.query("INSERT INTO stock_balances(org_id,part_id,on_hand,reserved,incoming) VALUES($1,$2,7,0,0)",[orgA,partA]);
+  await client.query("INSERT INTO company_billing(org_id,plan_key,status) VALUES($1,'free','active')",[orgA]);
+  await client.query("INSERT INTO billing_checkout_sessions(org_id,session_id,plan_key,stripe_price_id,created_by) VALUES($1,$2,'pro','price_test_pro','test-user-a')",[orgA,sessionA]);
+  await client.query("INSERT INTO stripe_webhook_events(event_id,org_id,event_created) VALUES($1,$2,100)",[eventA,orgA]);
 
   await client.query("SELECT set_config('app.tenant_id',$1,true)",[orgB]);
   await client.query(
@@ -89,15 +97,39 @@ async function main():Promise<void>{
    [orgB,partB,"TENANT-B-"+partB.slice(0,8)],
   );
   await client.query("INSERT INTO stock_balances(org_id,part_id,on_hand,reserved,incoming) VALUES($1,$2,13,0,0)",[orgB,partB]);
+  await client.query("INSERT INTO company_billing(org_id,plan_key,status) VALUES($1,'free','active')",[orgB]);
+  await client.query("INSERT INTO billing_checkout_sessions(org_id,session_id,plan_key,stripe_price_id,created_by) VALUES($1,$2,'team','price_test_team','test-user-b')",[orgB,sessionB]);
+  await client.query("INSERT INTO stripe_webhook_events(event_id,org_id,event_created) VALUES($1,$2,200)",[eventB,orgB]);
 
   const aFromB=await client.query("SELECT part_id FROM parts WHERE part_id=$1",[partA]);
   const bFromB=await client.query("SELECT part_id FROM parts WHERE part_id=$1",[partB]);
   assert(aFromB.rowCount===0&&bFromB.rowCount===1,"Tenant B must see its own part and must not see Tenant A's part.");
+  const billingAFromB=await client.query("SELECT org_id FROM company_billing WHERE org_id=$1",[orgA]);
+  const checkoutAFromB=await client.query("SELECT session_id FROM billing_checkout_sessions WHERE session_id=$1",[sessionA]);
+  const eventAFromB=await client.query("SELECT event_id FROM stripe_webhook_events WHERE event_id=$1",[eventA]);
+  assert(billingAFromB.rowCount===0&&checkoutAFromB.rowCount===0&&eventAFromB.rowCount===0,
+   "Tenant B must not read Tenant A's plan, checkout session or webhook records.");
 
   const updateAFromB=await client.query("UPDATE stock_balances SET on_hand=999 WHERE part_id=$1",[partA]);
   const deleteAFromB=await client.query("DELETE FROM parts WHERE part_id=$1",[partA]);
   assert(updateAFromB.rowCount===0&&deleteAFromB.rowCount===0,"Tenant B must not update or delete Tenant A's records.");
+  const billingUpdateA=await client.query("UPDATE company_billing SET plan_key='team' WHERE org_id=$1",[orgA]);
+  const checkoutDeleteA=await client.query("DELETE FROM billing_checkout_sessions WHERE session_id=$1",[sessionA]);
+  const eventUpdateA=await client.query("UPDATE stripe_webhook_events SET event_created=999 WHERE event_id=$1",[eventA]);
+  assert(billingUpdateA.rowCount===0&&checkoutDeleteA.rowCount===0&&eventUpdateA.rowCount===0,
+   "Tenant B must not update or delete Tenant A's billing records.");
 
+  await expectRlsViolation(client,"cross_tenant_billing_insert",()=>client.query(
+   "INSERT INTO company_billing(org_id,plan_key,status) VALUES($1,'free','active')",[orgA],
+  ));
+  await expectRlsViolation(client,"cross_tenant_checkout_insert",()=>client.query(
+   "INSERT INTO billing_checkout_sessions(org_id,session_id,plan_key,stripe_price_id,created_by) VALUES($1,$2,'pro','price_test_pro','attacker')",
+   [orgA,"cs_test_"+crypto.randomUUID().replace(/-/g,"")],
+  ));
+  await expectRlsViolation(client,"cross_tenant_webhook_insert",()=>client.query(
+   "INSERT INTO stripe_webhook_events(event_id,org_id,event_created) VALUES($1,$2,300)",
+   ["evt_test_"+crypto.randomUUID().replace(/-/g,""),orgA],
+  ));
   await expectRlsViolation(client,"cross_tenant_insert",()=>client.query(
    "INSERT INTO parts(org_id,part_id,sku,part_name,standard_cost,reorder_point,reorder_quantity) VALUES($1,$2,$3,'Forbidden tenant A insert',1,1,1)",
    [orgA,crypto.randomUUID(),"CROSS-"+crypto.randomUUID().slice(0,8)],
@@ -112,13 +144,19 @@ async function main():Promise<void>{
   assert(bFromA.rowCount===0&&aFromA.rowCount===1,"Tenant A must see its own part and must not see Tenant B's part.");
   const aStock=await client.query("SELECT on_hand FROM stock_balances WHERE part_id=$1",[partA]);
   assert(Number(aStock.rows[0]?.on_hand)===7,"Tenant A's stock balance must remain unchanged.");
+  const billingA=await client.query("SELECT plan_key FROM company_billing WHERE org_id=$1",[orgA]);
+  const billingB=await client.query("SELECT plan_key FROM company_billing WHERE org_id=$1",[orgB]);
+  assert(billingA.rows[0]?.plan_key==="free"&&billingB.rows[0]?.plan_key==="free",
+   "Each tenant must retain only its own billing plan.");
 
   await client.query("SELECT set_config('app.tenant_id','',true)");
   const unscoped=await client.query("SELECT part_id FROM parts");
-  assert(unscoped.rowCount===0,"A request without tenant context must not read inventory rows.");
+  const unscopedBilling=await client.query("SELECT org_id FROM company_billing");
+  assert(unscoped.rowCount===0&&unscopedBilling.rowCount===0,"A request without tenant context must not read inventory or billing rows.");
+  await expectRlsViolation(client,"global_checkout_directory_direct_read",()=>client.query("SELECT session_id FROM billing_checkout_directory LIMIT 1"));
 
   await client.query("ROLLBACK");
-  console.log("PASS: runtime role least privilege, forced RLS on all inventory tables, cross-tenant read/update/delete/insert protection, and unscoped access denial.");
+  console.log("PASS: runtime role least privilege, forced RLS on all inventory and billing tables, cross-tenant read/update/delete/insert protection, protected Stripe routing directory and unscoped access denial.");
  }catch(error){
   await client.query("ROLLBACK").catch(()=>undefined);
   throw error;
