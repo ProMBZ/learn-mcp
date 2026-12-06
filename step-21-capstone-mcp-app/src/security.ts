@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/server";
 import {z} from "zod";
 import {consumeWriteRateLimit} from "./db";
+import {checkPlanAndConsumeToolCall} from "./billing";
 import {withSpan} from "./observability";
 import type {TenantContext} from "./types";
 import {buildAuditRecord,canExecuteWithRole,confirmationStateMatches,getActionPolicy,hashConfirmationArguments,markUntrustedBusinessFields,requiredScopeForTool,type ConfirmationStateLike} from "./security-utils";
@@ -22,7 +23,7 @@ export interface ActionSecurityService {
  requireToolConfirmation:(input:ConfirmationInput)=>Promise<ConfirmationGate>;
  verifyFallbackConfirmation:(input:{toolName:string;args:Record<string,unknown>;context:ServerContext;confirmationToken?:string;confirmed?:boolean})=>Promise<boolean>;
 }
-const ADMIN_ONLY=new Set(["create_part","add_supplier","update_supplier_offer","update_reorder_settings","update_shop_purchasing_terms","approve_purchase_order"]);
+const ADMIN_ONLY=new Set(["create_part","add_supplier","update_supplier_offer","update_reorder_settings","update_shop_purchasing_terms","approve_purchase_order","create_checkout_session"]);
 const HAS_OWN_QUOTA=new Set<string>();
 
 function failure(message:string):CallToolResult {
@@ -159,6 +160,8 @@ export function installToolSecurity(server:McpServer,tenant:TenantContext,securi
     const props=getMcpAuthContext()?.props as TenantContext|undefined;
     if(props)props.role=role;
     if(!canExecuteWithRole(role,ADMIN_ONLY.has(name))){outcome="error";return failure("FORBIDDEN: your current company role cannot perform this action.");}
+    const planGate=await checkPlanAndConsumeToolCall(tenant,name);
+    if(!planGate.allowed){outcome="error";return failure(planGate.message);}
     if(!readOnly&&!HAS_OWN_QUOTA.has(name)){
      const quota=await consumeWriteRateLimit(tenant,20,60);
      if(!quota.allowed){outcome="error";return failure("RATE_LIMITED: retry in "+quota.retryAfterSeconds+" seconds.");}
