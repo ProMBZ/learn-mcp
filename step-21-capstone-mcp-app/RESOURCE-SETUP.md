@@ -71,7 +71,7 @@ The migration runner verifies that the runtime role is least-privilege and not a
 npm run test:tenant
 ```
 
-The test connects as `gearstock_app`, not as the Neon owner. It checks role attributes and memberships, confirms RLS and FORCE RLS on all ten inventory tables, verifies tenant policy expressions, creates synthetic Tenant A and Tenant B rows in one transaction, and verifies cross-tenant reads, updates, deletes and inserts are blocked. It also checks that requests without a tenant context see no inventory rows. All synthetic rows are rolled back.
+The test connects as `gearstock_app`, not as the Neon owner. It checks role attributes and memberships, confirms RLS and FORCE RLS on all ten inventory tables and all three tenant-scoped billing tables, verifies tenant policy expressions, creates synthetic Tenant A and Tenant B rows in one transaction, and verifies cross-tenant reads, updates, deletes and inserts are blocked. It also verifies the runtime role cannot directly read the global Stripe routing directory and that the narrowly granted SECURITY DEFINER lookup works, then checks that requests without tenant context see no inventory or billing rows. All synthetic rows are rolled back.
 
 Use a dedicated disposable development branch for this test. Do not point it at a customer's database.
 
@@ -96,7 +96,38 @@ npm run test:demo-seed
 
 The seed script uses the non-owner runtime database URL and transaction-scoped tenant context. It creates synthetic suppliers, parts, balances, supplier offers and opening ledger entries for each organization. It is idempotent and never sends orders or contacts a supplier. The follow-up check verifies both tenants have the expected demo records, that re-seeding does not duplicate movement rows, and that neither tenant can see the other's distinct SKUs. The seeded records are demonstration data, not evidence of customer validation.
 
-## 6. Staging and production resources (deployment phase)
+## 6. Stripe test-mode products and Customer Portal (build preparation)
+
+Stripe is optional for the inventory workflow but is now implemented as a selected capstone extra. The code rejects live-mode secret keys. Do not switch on live mode for the hackathon.
+
+1. Open the [Stripe test-mode Product catalogue](https://dashboard.stripe.com/test/products). Create two products:
+   - **GearStock Pro** — recurring monthly Price.
+   - **GearStock Team** — recurring monthly Price.
+2. Set the prices deliberately. The current commercial hypothesis is US$99 per shop/month for an initial pilot, but Pro/Team price amounts are not customer-validated. Confirm the price before creating the Price objects. Do not assume the Team amount.
+3. Copy each recurring Price ID (starts with `price_`) into the matching `STRIPE_PRICE_PRO` and `STRIPE_PRICE_TEAM` variables in the development section of `wrangler.jsonc`. Use separate Price IDs in test and live environments; this build intentionally uses test Price IDs.
+4. Open [Stripe test API keys](https://dashboard.stripe.com/test/apikeys). Reveal the **test secret key** (starts with `sk_test_`) and set it only in the ignored local `.dev.vars` file as `STRIPE_SECRET_KEY`. Never paste this key into GitHub, source code, screenshots or chat.
+5. In Stripe Dashboard, stay in test mode and open **Settings → Billing → Customer portal**. Enable a portal configuration that permits payment-method updates and subscription cancellation (prefer cancellation at period end for a pilot). Save it. The application creates Customer Portal sessions for the authenticated company's existing Stripe customer.
+6. After the development Worker is deployed, create a test-mode webhook endpoint targeting `https://YOUR-STEP-21-WORKER/stripe/webhook`. Subscribe to:
+   - `checkout.session.completed`
+   - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`
+   - `customer.subscription.created`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+   - `invoice.payment_failed`
+   - `invoice.payment_succeeded`
+7. Copy the endpoint's signing secret (starts with `whsec_`) to the ignored local `.dev.vars` as `STRIPE_WEBHOOK_SECRET`. Do not share the value. For deployment, configure it as a Cloudflare Worker secret; use a different secret for each environment.
+
+Local `.dev.vars` must contain only local development secrets. Example keys (replace locally; never commit the real file):
+
+```dotenv
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+```
+
+Set `STRIPE_PRICE_PRO`, `STRIPE_PRICE_TEAM` and `DISTRIBUTION_MODE=private` in the local Wrangler vars/config. The test-mode Stripe account, Products, Prices, portal configuration, secrets and endpoint are external prerequisites; CI deliberately uses no Stripe account and does not claim a real checkout has been tested.
+
+## 7. Staging and production resources (deployment phase)
 
 Do not create these until the development schema, RLS test and app-level build are accepted. When the deployment phase starts, provision a separate D1 database and Neon branch for each environment. A different Hyperdrive configuration must point to each branch using that environment's `gearstock_app` runtime credentials. Query caching must remain disabled for mutable inventory data.
 
@@ -116,7 +147,7 @@ Provider dashboards:
 - Neon: https://console.neon.tech/ — create isolated projects/branches, copy owner and runtime connection strings
 - Better Auth CLI reference: https://better-auth.com/docs/concepts/cli
 
-## 7. Configure endpoint URLs and secrets (deployment phase)
+## 8. Configure endpoint URLs and secrets (deployment phase)
 
 Update the three environment URL values in `wrangler.jsonc` only after the Worker names/domains are decided. Dev, staging and production MCP resource origins must be distinct.
 
@@ -133,7 +164,7 @@ npx wrangler secret put REQUEST_STATE_HMAC_SECRET --env production
 
 Never commit secret values, connection strings, tokens or `.dev.vars`/ `.migration.env`.
 
-## 8. Pre-deployment verification
+## 9. Pre-deployment verification
 
 ```powershell
 npm run auth:migration:check
