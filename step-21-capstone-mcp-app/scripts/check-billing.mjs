@@ -8,11 +8,14 @@ const [config,types,billing,usage,security,server,index,db,migration,example,dir
  read("db/migrations/002_billing.sql"),read(".dev.vars.example"),read("db/migrations/003_billing_directory_tenant_binding.sql"),read("db/migrations/004_billing_single_open_checkout.sql")
 ]);
 const parsed=JSON.parse(config);
-const environments=[parsed,parsed.env?.staging,parsed.env?.production];
+const environments=[["dev",parsed],["staging",parsed.env?.staging],["production",parsed.env?.production]];
 const requireProvisioned=process.argv.includes("--require-provisioned");
-for(const item of environments){
+const targetIndex=process.argv.indexOf("--target-env");
+const targetEnvironment=targetIndex>=0?process.argv[targetIndex+1]:undefined;
+if(targetEnvironment&&!["dev","staging","production"].includes(targetEnvironment))throw new Error("Target environment must be dev, staging or production.");
+for(const [environmentName,item] of environments){
  if(!item)throw new Error("A Wrangler deployment environment is missing.");
- if(requireProvisioned){
+ if(requireProvisioned&&(!targetEnvironment||targetEnvironment===environmentName)){
   for(const field of ["STRIPE_PRICE_PRO","STRIPE_PRICE_TEAM"]){
    if(!/^price_[A-Za-z0-9]+$/.test(item.vars?.[field]??"")){
     throw new Error("Deployment is blocked until "+field+" is a real Stripe test Price ID (price_...).");
