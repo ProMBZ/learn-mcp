@@ -1,4 +1,3 @@
-BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.billing_plans (
   plan_key TEXT PRIMARY KEY CHECK (plan_key IN ('free','pro','team')),
@@ -161,4 +160,3 @@ GRANT EXECUTE ON FUNCTION public.lookup_billing_org_for_customer(TEXT) TO gearst
 GRANT EXECUTE ON FUNCTION public.record_billing_checkout_directory(TEXT,TEXT) TO gearstock_app;
 GRANT EXECUTE ON FUNCTION public.record_billing_customer_directory(TEXT,TEXT) TO gearstock_app;
 
-COMMIT;
