@@ -50,10 +50,11 @@ jobs:
         with:
           node-version: 26
       - run: npm install --no-audit --no-fund
-      - name: Generate and validate the Better Auth D1 migration
+      - name: Regenerate and validate the committed Better Auth D1 migration
         run: |
           npm run auth:migration:generate
           npm run auth:migration:check
+          git diff --exit-code -- db/auth-schema.ts migrations/0001_better_auth.sql
       - name: Verify environment configuration
         run: npm run environments:check
       - name: Verify billing and Stripe test-mode safeguards
