@@ -111,11 +111,15 @@ Stripe is optional for the inventory workflow but is now implemented as a select
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`
    - `checkout.session.async_payment_failed`
+   - `checkout.session.expired`
    - `customer.subscription.created`
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
+   - `customer.subscription.paused`
+   - `customer.subscription.resumed`
    - `invoice.payment_failed`
    - `invoice.payment_succeeded`
+   - `invoice.paid`
 7. Copy the endpoint's signing secret (starts with `whsec_`) to the ignored local `.dev.vars` as `STRIPE_WEBHOOK_SECRET`. Do not share the value. For deployment, configure it as a Cloudflare Worker secret; use a different secret for each environment.
 
 Local `.dev.vars` must contain only local development secrets. Example keys (replace locally; never commit the real file):
