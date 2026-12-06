@@ -8,15 +8,16 @@ import type {Env} from "../src/types";
 
 async function ensureD1Schema(bindings:Env):Promise<void>{
  const existing=await bindings.AUTH_DB.prepare(
-  "SELECT name FROM sqlite_master WHERE type='table' AND name='user'"
- ).first<{name:string}>();
- if(existing)return;
+  "SELECT count(*) AS count FROM sqlite_master WHERE type='table' AND name IN ('user','session','organization','member','gearstock_action_confirmations','gearstock_tool_audit')"
+ ).first<{count:number}>();
+ if(Number(existing?.count)===6)return;
+ if(Number(existing?.count??0)>0)throw new Error("The D1 test database contains a partial authentication schema; use a fresh isolated binding.");
  const authSql=authMigration.replace(/^--[^\n]*\n/,"");
  for(const statement of authSql.split("--> statement-breakpoint").map(value=>value.trim()).filter(Boolean)){
-  await bindings.AUTH_DB.exec(statement);
+  await bindings.AUTH_DB.prepare(statement).run();
  }
  for(const statement of securityMigration.split(";").map(value=>value.trim()).filter(Boolean)){
-  await bindings.AUTH_DB.exec(statement);
+  await bindings.AUTH_DB.prepare(statement).run();
  }
  const verify=await bindings.AUTH_DB.prepare(
   "SELECT count(*) AS count FROM sqlite_master WHERE type='table' AND name IN ('user','session','organization','member','gearstock_action_confirmations','gearstock_tool_audit')"
