@@ -24,10 +24,10 @@ for(const item of environments){
 for(const field of ["STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","STRIPE_PRICE_PRO","STRIPE_PRICE_TEAM","DISTRIBUTION_MODE","COMPANY_USAGE"]){
  if(!types.includes(field))throw new Error("Missing Worker Env field: "+field);
 }
-for(const token of ["sk_test_","checkout.session.completed","customer.subscription.updated","customer.subscription.deleted","invoice.payment_failed","invoice.payment_succeeded","stripe-signature","lookupBillingOrgByCheckoutSession","lookupBillingOrgByCustomer"]){
+for(const token of ["sk_test_","checkout.session.completed","customer.subscription.updated","customer.subscription.deleted","invoice.payment_failed","invoice.payment_succeeded","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","customer.subscription.created","billing_portal/sessions","billing.stripe.com","stripe-signature","lookupBillingOrgByCheckoutSession","lookupBillingOrgByCustomer"]){
  if(!billing.includes(token))throw new Error("Billing module is missing safeguard or event handling: "+token);
 }
-if(!security.includes("checkPlanAndConsumeToolCall")||!security.includes("ADMIN_ONLY")||!security.includes('"create_checkout_session"')){
+if(!security.includes("checkPlanAndConsumeToolCall")||!security.includes("ADMIN_ONLY")||!security.includes('"create_checkout_session"')||!security.includes('"create_billing_portal_session"')){
  throw new Error("Every MCP tool must be plan-gated and checkout must be manager-only.");
 }
 const confirmationPosition=security.indexOf("const gate=await security.requireToolConfirmation");
@@ -35,6 +35,9 @@ const planGatePosition=security.indexOf("const planGate=await checkPlanAndConsum
 const callbackPosition=security.indexOf('withSpan("mcp.tool"');
 if(confirmationPosition<0||planGatePosition<=confirmationPosition||callbackPosition<=planGatePosition){
  throw new Error("Monthly usage must be consumed after action confirmation and before the tool callback.");
+}
+if(!billing.includes("billing_portal/sessions")||!billing.includes("billing.stripe.com")||!billing.includes("Use the billing portal")){
+ throw new Error("Stripe customer portal must be present, hosted on Stripe and used to prevent duplicate subscriptions.");
 }
 if(!server.includes("registerBillingTools(server,tenant)"))throw new Error("Billing tools are not registered on the MCP server.");
 if(!index.includes('url.pathname==="/stripe/webhook"')||!index.includes('url.pathname==="/billing/success"')||!index.includes('url.pathname==="/billing/cancel"')){
