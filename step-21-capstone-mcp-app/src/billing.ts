@@ -40,7 +40,7 @@ export function planKeyForStripePrice(priceId:string|undefined,proPrice:string|u
  return null;
 }
 export async function verifyStripeSignature(payload:string,header:string|undefined,secret:string|undefined,nowSeconds=Math.floor(Date.now()/1000)):Promise<boolean>{
- if(!secret||!/^whsec_[A-Za-z0-9]+$/.test(secret)||!header)return false;
+ if(!secret?.startsWith("whsec_")||secret.length<12||!header)return false;
  const parts=header.split(",").map(part=>part.trim());
  const timestampPart=parts.find(part=>part.startsWith("t="));
  const timestamp=timestampPart?Number(timestampPart.slice(2)):NaN;
@@ -114,7 +114,7 @@ async function createCheckoutSession(tenant:TenantContext,planKey:"pro"|"team"):
  params.set("cancel_url",baseUrl+"/billing/cancel");
  params.set("billing_address_collection","auto");
  const response=await fetch("https://api.stripe.com/v1/checkout/sessions",{
-  method:"POST",headers:{"authorization":"Bearer "+stripeEnv.STRIPE_SECRET_KEY,"content-type":"application/x-www-form-urlencoded"},body:params
+  method:"POST",headers:{"authorization":"Bearer "+stripeEnv.STRIPE_SECRET_KEY,"content-type":"application/x-www-form-urlencoded","idempotency-key":"gearstock-"+tenant.orgId+"-"+tenant.requestId+"-"+planKey},body:params
  });
  const body=await response.json().catch(()=>({})) as Record<string,unknown>;
  if(!response.ok)throw new Error("Stripe could not create a test checkout session. Check the test Price ID and account configuration.");
