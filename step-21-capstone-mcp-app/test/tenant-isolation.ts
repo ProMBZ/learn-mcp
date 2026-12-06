@@ -145,9 +145,13 @@ async function main():Promise<void>{
   const aStock=await client.query("SELECT on_hand FROM stock_balances WHERE part_id=$1",[partA]);
   assert(Number(aStock.rows[0]?.on_hand)===7,"Tenant A's stock balance must remain unchanged.");
   const billingA=await client.query("SELECT plan_key FROM company_billing WHERE org_id=$1",[orgA]);
+  assert(billingA.rows[0]?.plan_key==="free"&&billingA.rowCount===1,
+   "Tenant A must retain its own free billing plan.");
+  await client.query("SELECT set_config('app.tenant_id',$1,true)",[orgB]);
   const billingB=await client.query("SELECT plan_key FROM company_billing WHERE org_id=$1",[orgB]);
-  assert(billingA.rows[0]?.plan_key==="free"&&billingB.rows[0]?.plan_key==="free",
-   "Each tenant must retain only its own billing plan.");
+  assert(billingB.rows[0]?.plan_key==="free"&&billingB.rowCount===1,
+   "Tenant B must retain its own free billing plan.");
+  await client.query("SELECT set_config('app.tenant_id',$1,true)",[orgA]);
 
   await client.query("SELECT set_config('app.tenant_id','',true)");
   const unscoped=await client.query("SELECT part_id FROM parts");
