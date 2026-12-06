@@ -84,7 +84,7 @@ Create two separate development test users through the GearStock sign-up flow. E
 Read the organization IDs from the development D1 database:
 
 ```powershell
-npx wrangler d1 execute gearstock-auth-step-21 --remote --command "SELECT id, name, slug FROM organization ORDER BY createdAt DESC LIMIT 10"
+npx wrangler d1 execute gearstock-auth-step-21 --remote --command "SELECT id, name, slug FROM organization ORDER BY created_at DESC LIMIT 10"
 ```
 
 Put two distinct organization IDs into `GEARSTOCK_DEMO_ORG_A_ID` and `GEARSTOCK_DEMO_ORG_B_ID` in the ignored `.migration.env`. Then run:
