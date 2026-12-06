@@ -21,9 +21,12 @@ flowchart TD
   W --> D[Inventory KPI dashboard]
   O --> X[Company resources and weekly prompt]
   O --> K[weekly-reorder-review Skill]
+  O --> U[CompanyUsage Durable Object]
+  O --> B[Stripe test-mode Checkout and signed webhooks]
+  B --> P
 ```
 
-The access token contains the selected shop's organization claim. Every MCP request re-checks membership in D1 and derives manager or staff from the current role. Tool schemas do not accept a tenant ID. Each Postgres operation opens a transaction, sets app.tenant_id transaction-locally and relies on FORCE ROW LEVEL SECURITY. Postgres application access uses a non-owner gearstock_app role without BYPASSRLS.
+The access token contains the selected shop's organization claim. Every MCP request re-checks membership in D1 and derives manager or staff from the current role. Tool schemas do not accept a tenant ID. Each Postgres operation opens a transaction, sets app.tenant_id transaction-locally and relies on FORCE ROW LEVEL SECURITY. Postgres application access uses a non-owner gearstock_app role without BYPASSRLS. Monthly tool usage is counted by a company-keyed Durable Object after authentication, current-role checks and any required action confirmation; it uses UTC calendar months.
 
 ## Tool and screen mapping
 
@@ -35,10 +38,11 @@ The access token contains the selected shop's organization claim. Every MCP requ
 | Inventory position and value | get_inventory_summary | KPI dashboard |
 | Update physical counts | record_stock_movement, receive_purchase_order | Plain tools; confirmation required |
 | Maintain supplier catalogue | list_suppliers, add_supplier, update_supplier_offer | Plain tools; manager-only changes |
+| Check subscription and upgrade | get_my_plan, create_checkout_session | Hosted Stripe Checkout outside the chat |
 
 The app screens are an enhancement, not a dependency. All operations remain available through the same MCP tools in clients that do not render MCP Apps. Supplier offers are manually maintained reference data, never live quotes.
 
-## Two extras selected and justified
+## Three extras selected and justified
 
 1. **Company-scoped resources and a weekly stock-check prompt.** Supplier terms and the parts catalogue are discoverable as resource URIs for the selected shop. A weekly_stock_check prompt gives staff a repeatable workflow. Putting terms only into the global system prompt would not be company-editable or cleanly addressable by the host. Operating cost: a small number of tenant-scoped Postgres reads and no new Cloudflare service.
 2. **Skills over MCP.** The weekly-reorder-review Skill explains how to use the low-stock output, compare recorded offers and prepare a draft without treating the draft as an order. A manually pasted prompt would drift between users and sessions. Clients without Skills support can use weekly_stock_check plus the ordinary tools. Operating cost: a bundled Markdown asset and maintenance; no separate infrastructure.
@@ -50,14 +54,14 @@ The app screens are an enhancement, not a dependency. All operations remain avai
 - Dedicated Neon database / enterprise tier: one shared database with RLS is simpler for independent shops. Revisit only for a contract or compliance requirement.
 - pgvector: v1 answers structured inventory questions from normalized rows; no evidence yet that supplier documents need semantic retrieval.
 - KV: inventory is mutable and correctness matters more than slightly stale cached data.
-- Durable Objects: no multi-turn draft state is required; PO drafts are durable relational records and the confirmation workflow is bound to the exact arguments.
+- A Durable Object for multi-turn purchase-order drafts: no volatile multi-turn draft state is required; PO drafts are durable relational records and the confirmation workflow is bound to the exact arguments. The one selected Durable Object is used only for company billing quotas.
 - Queues, Workflows and Tasks: current stock writes and PO operations are short database transactions; bulk catalogue import and long-running approval orchestration are not in v1.
 - Events: no client notification destination or subscription requirement has been validated.
 - Public directory listing: no public app directory or marketplace listing is being pursued before client validation.
 
 ## Security and correctness decisions
 
-- Manager-only: add parts, add suppliers, edit supplier offers, edit reorder settings, change shop terms and approve a PO.
+- Manager-only: add parts, add suppliers, edit supplier offers, edit reorder settings, change shop terms, approve a PO and create a paid-plan Checkout link.
 - Staff may read, record an allowed stock movement, prepare a draft and record physical receipts.
 - Consequential writes use one-time, user/company/tool/argument-bound elicitation confirmation.
 - Writes are rate-limited per user under a transaction-scoped Postgres advisory lock.
@@ -73,12 +77,12 @@ The repository includes 25 intent cases in evals/inventory-cases.json. CI valida
 
 | Evidence | Status |
 | --- | --- |
-| Local verifier for Steps 12–21 | PASS on 5 December 2026 at baseline 26b9410; rerun after pulling the current infrastructure updates |
-| Step 21 local Vitest suite | PASS; 14/14 tests on the previous local run |
-| Expanded Step 21 CI | PASS; auth migration generation, role provisioning, inventory migration, repeated two-tenant demo seed, demo seed isolation/idempotency, RLS integration, strict typecheck and 14/14 Worker tests |
-| Better Auth schema generator | PASS in CI; all 15 core, organization, JWT and MCP OAuth tables generated and validated. The generated SQL still needs to be produced locally, reviewed and committed |
-| Postgres RLS integration in CI | PASS against a disposable PostgreSQL 17 service; live Neon verification remains outstanding
-| Stripe billing code and CI guard | Implemented in test mode only; awaiting the new CI run. No Stripe test account, hosted checkout or webhook has been connected yet
+| Local verifier for Steps 12–21 | PASS on 5 December 2026 at baseline 26b9410; this predates the latest auth adapter and billing changes, so rerun after pulling the current branch |
+| Step 21 local Vitest suite | PASS; 14/14 tests on the previous local run. New billing and quota tests require a fresh run |
+| Expanded Step 21 CI (run 47512827799) | PASS on the earlier commit; it predates the Drizzle runtime adapter and Stripe billing additions. Do not treat it as CI evidence for the latest code |
+| Better Auth schema and D1 migration | Generated locally, validated and committed in 7cbce40. Runtime Drizzle adapter and snake_case raw SQL alignment were added after that commit; fresh CI and a local auth smoke test are pending |
+| Postgres RLS integration in CI | Earlier CI proved isolation for the ten inventory tables. Current test now includes three billing tables and protected Stripe routing; fresh CI and live Neon verification remain outstanding |
+| Stripe billing code and CI guard | Implemented in test mode only; awaiting the new CI run. No Stripe test account, products, prices, secrets, hosted checkout or webhook have been connected yet |
 | Two-shop demo seed | PASS in CI; seeded twice and verified three parts, one supplier, three offers and three movement entries per tenant with no cross-tenant visibility |
 | Live Neon cross-tenant test | Not run; requires a dedicated disposable Neon branch and runtime-role URL |
 | Claude Desktop / claude.ai client session | Not run |
@@ -111,10 +115,11 @@ Proposed first service to validate: **inventory baseline and replenishment setup
 ## Release checklist
 
 - [ ] Create isolated D1 and Neon resources for dev, staging and production.
-- [ ] Run npm run auth:migration:generate, review the output, and commit db/auth-schema.ts plus migrations/0001_better_auth.sql.
+- [x] Generate, review and commit db/auth-schema.ts, migrations/0001_better_auth.sql and the Step 21 package lock (commit 7cbce40). The subsequent Drizzle adapter dependency was added later; verify the lock remains current with npm install.
 - [ ] Create the non-owner gearstock_app Postgres role without BYPASSRLS.
 - [ ] Apply the inventory schema to the development Neon branch.
 - [ ] Run npm run test:tenant against a dedicated disposable Neon branch.
+- [ ] Create Stripe test-mode Pro and Team recurring prices, configure secrets, deploy the test webhook endpoint and complete a full checkout/webhook lifecycle in development.
 - [x] Run the local root verifier for Steps 12–21; all ten selected steps passed on 5 December 2026.
 - [ ] Run staging cross-client and manager/staff acceptance tests.
 - [ ] Attach custom domains, set per-environment secrets and deploy staging.
