@@ -111,13 +111,14 @@ Use only the two synthetic shops and synthetic parts seeded for the demo. Do not
 
 Initial pilot price to validate: **US$99 per shop per month**, with onboarding quoted separately if a shop needs a catalogue cleanup or historical stock import. This is a hypothesis, not a customer-validated price.
 
-Current published infrastructure rates checked 5 December 2026:
-- Cloudflare Workers Paid: US$5/month account minimum; 10 million requests and 30 million CPU milliseconds included. Hyperdrive is included. D1 includes 25 billion rows read and 50 million rows written per month on Paid before overage charges. See https://developers.cloudflare.com/workers/platform/pricing/.
-- Neon Launch: compute US$0.106 per CU-hour; storage US$0.35 per GB-month; additional branches US$1.50 per branch-month. See https://neon.com/docs/introduction/plans.
+Current published infrastructure rates checked **6 December 2026**:
 
-For a small pilot, budget roughly **US$8–15/month in platform charges** as an initial planning allowance: one Cloudflare Paid account plus low, scale-to-zero Neon compute and a small amount of storage across dev/staging/production branches. This is not a quote or a guaranteed ceiling. It excludes domain, email, taxes, observability export, support, AI-host charges, data migration and unusually high database activity. Measure actual usage for 30 days before setting a final price.
+- **Cloudflare Workers Paid:** US$5/month account minimum. Includes 10 million Worker requests and 30 million CPU milliseconds per month; Hyperdrive is included. D1 on Paid includes 25 billion rows read and 50 million rows written per month before overage. SQLite-backed Durable Objects include 1 million requests, 400,000 GB-seconds of duration, 25 billion row reads, 50 million row writes and 5 GB-month of storage; usage beyond those allowances is metered. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+- **Neon Launch:** no monthly minimum; compute is US$0.106 per CU-hour and storage is US$0.35 per GB-month. Ten branches per project are included; additional simultaneous branches are billed at US$0.002 per branch-hour. Neon Free currently includes 100 CU-hours and 1 GB storage per project. See [Neon plans and pricing](https://neon.com/docs/introduction/plans) and [Neon's pricing FAQ](https://neon.com/faqs).
 
-At a US$99 pilot subscription and an estimated US$8–15 platform allocation, the initial gross contribution before support, onboarding, tax and other operating costs would be roughly US$84–91 per shop per month. Do not sell this margin calculation as a forecast until actual usage and support time are measured.
+**Illustrative low-traffic scenario, not a quote:** a 0.25-CU Neon compute active four hours per day for 30 days uses 30 CU-hours, costing about US$3.18 on Launch. A 0.5 GB stored footprint costs about US$0.18/month. One Cloudflare Paid account adds US$5/month. That puts a single active environment at roughly US$8.36/month before any Durable Object overage, backups/restore history, extra storage, observability export, domain, support, taxes or AI-provider charges. Three Neon environments each active for the same four hours/day would be roughly US$15/month combined with the Cloudflare base fee, before those exclusions. Development and staging should scale to zero when idle; measure actual usage after provisioning.
+
+At a US$99 pilot subscription and an illustrative US$8–15 platform allocation, the initial gross contribution before support, onboarding, tax, payment fees and other operating costs would be roughly US$84–91 per shop per month. Do not sell this margin calculation as a forecast until actual usage and support time are measured.
 
 
 ## Hackathon required reading and commercial proposal
