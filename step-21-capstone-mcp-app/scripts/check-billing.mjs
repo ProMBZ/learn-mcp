@@ -30,6 +30,12 @@ for(const token of ["sk_test_","checkout.session.completed","customer.subscripti
 if(!security.includes("checkPlanAndConsumeToolCall")||!security.includes("ADMIN_ONLY")||!security.includes('"create_checkout_session"')){
  throw new Error("Every MCP tool must be plan-gated and checkout must be manager-only.");
 }
+const confirmationPosition=security.indexOf("const gate=await security.requireToolConfirmation");
+const planGatePosition=security.indexOf("const planGate=await checkPlanAndConsumeToolCall");
+const callbackPosition=security.indexOf('withSpan("mcp.tool"');
+if(confirmationPosition<0||planGatePosition<=confirmationPosition||callbackPosition<=planGatePosition){
+ throw new Error("Monthly usage must be consumed after action confirmation and before the tool callback.");
+}
 if(!server.includes("registerBillingTools(server,tenant)"))throw new Error("Billing tools are not registered on the MCP server.");
 if(!index.includes('url.pathname==="/stripe/webhook"')||!index.includes('url.pathname==="/billing/success"')||!index.includes('url.pathname==="/billing/cancel"')){
  throw new Error("Stripe webhook and hosted checkout return routes are not registered.");
