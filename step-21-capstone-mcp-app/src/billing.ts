@@ -53,6 +53,12 @@ export async function verifyStripeSignature(payload:string,header:string|undefin
   return signatures.some(signature=>equalHex(signature.toLowerCase(),expected));
  }catch{return false;}
 }
+export function stripeCheckoutPaymentSettled(eventType:string,paymentStatus:string):boolean{
+ return eventType==="checkout.session.async_payment_succeeded"||paymentStatus==="paid"||paymentStatus==="no_payment_required";
+}
+export function shouldPreserveFreePlan(planKey:PlanKey,status:"active"|"past_due"):boolean{
+ return planKey==="free"&&status!=="active";
+}
 function currentMonth():string{return new Date().toISOString().slice(0,7);}
 async function getCompanyPlan(tenant:TenantContext):Promise<CompanyPlan>{
  return withTenantDatabase(tenant,async(client)=>{
@@ -256,7 +262,7 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
    const customerId=stripeObjectId(object.customer);
    const subscriptionId=stripeObjectId(object.subscription);
    const paymentStatus=String(object.payment_status??"");
-   const paymentSettled=event.type==="checkout.session.async_payment_succeeded"||paymentStatus==="paid"||paymentStatus==="no_payment_required";
+   const paymentSettled=stripeCheckoutPaymentSettled(event.type,paymentStatus);
    if(paymentSettled){
     await client.query(
      "UPDATE public.company_billing SET plan_key=$2,status='active',stripe_customer_id=$3,stripe_subscription_id=$4,last_stripe_event_created=$5,updated_at=now() WHERE org_id=$1",
@@ -306,7 +312,7 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
    if(!planKey)throw new Error("Stripe subscription references an unconfigured test Price ID.");
    const status=billingStatusFromStripe(String(object.status??""));
    const periodEnd=stripeSubscriptionPeriodEnd(object);
-   if(currentPlanKey==="free"&&status!=="active"){
+   if(shouldPreserveFreePlan(currentPlanKey,status)){
     await client.query(
      "UPDATE public.company_billing SET stripe_customer_id=COALESCE(stripe_customer_id,$2),stripe_subscription_id=$3,current_period_end=$4,last_stripe_event_created=$5,updated_at=now() WHERE org_id=$1",
      [tenant.orgId,stripeObjectId(object.customer),subscriptionId,periodEnd,event.created]
@@ -321,7 +327,7 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
    const invoiceSubscriptionId=stripeInvoiceSubscriptionId(object);
    if(!invoiceSubscriptionId||invoiceSubscriptionId!==currentSubscriptionId)return "stale";
    const nextStatus=event.type==="invoice.payment_failed"?"past_due":"active";
-   if(currentPlanKey==="free"&&nextStatus==="past_due"){
+   if(shouldPreserveFreePlan(currentPlanKey,nextStatus)){
     await client.query(
      "UPDATE public.company_billing SET last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
      [tenant.orgId,event.created]
