@@ -59,13 +59,13 @@ export function lookupBillingOrgByCheckoutSession(sessionId:string):Promise<stri
 export function lookupBillingOrgByCustomer(customerId:string):Promise<string|null>{
  return lookupBillingDirectory("lookup_billing_org_for_customer",customerId);
 }
-export function recordBillingCheckoutDirectory(sessionId:string,orgId:string):Promise<void>{
- return withBillingControlDatabase(async(client)=>{
-  await client.query("SELECT public.record_billing_checkout_directory($1,$2)",[sessionId,orgId]);
+export function recordBillingCheckoutDirectory(tenant:TenantContext,sessionId:string):Promise<void>{
+ return withTenantDatabase(tenant,async(client)=>{
+  await client.query("SELECT public.record_billing_checkout_directory($1,$2)",[sessionId,tenant.orgId]);
  });
 }
-export function recordBillingCustomerDirectory(customerId:string,orgId:string):Promise<void>{
- return withBillingControlDatabase(async(client)=>{
-  await client.query("SELECT public.record_billing_customer_directory($1,$2)",[customerId,orgId]);
+export function recordBillingCustomerDirectory(tenant:TenantContext,customerId:string):Promise<void>{
+ return withTenantDatabase(tenant,async(client)=>{
+  await client.query("SELECT public.record_billing_customer_directory($1,$2)",[customerId,tenant.orgId]);
  });
 }
