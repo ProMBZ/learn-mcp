@@ -1,7 +1,27 @@
 import {DurableObject} from "cloudflare:workers";
 import type {Env} from "./types";
 
-interface UsageState {month:string;used:number;requestIds:string[];}
+export interface UsageState {month:string;used:number;requestIds:string[];}
+export interface UsageDecision {
+ nextState?:UsageState;
+ result:{allowed:boolean;duplicate?:boolean;reason?:string;month:string;used:number;limit:number;remaining:number};
+}
+export function consumeUsageState(stored:UsageState|undefined,input:{month:string;limit:number;requestId:string}):UsageDecision{
+ if(stored&&stored.month>input.month){
+  return {result:{allowed:false,reason:"stale_month",month:stored.month,used:stored.used,limit:input.limit,remaining:Math.max(0,input.limit-stored.used)}};
+ }
+ const state:UsageState=stored?.month===input.month
+  ?{...stored,requestIds:Array.isArray(stored.requestIds)?stored.requestIds:[]}
+  :{month:input.month,used:0,requestIds:[]};
+ if(state.requestIds.includes(input.requestId)){
+  return {result:{allowed:true,duplicate:true,month:input.month,used:state.used,limit:input.limit,remaining:Math.max(0,input.limit-state.used)}};
+ }
+ if(state.used>=input.limit){
+  return {result:{allowed:false,reason:"monthly_limit_reached",month:input.month,used:state.used,limit:input.limit,remaining:0}};
+ }
+ const nextState:UsageState={month:input.month,used:state.used+1,requestIds:[...state.requestIds.slice(-255),input.requestId]};
+ return {nextState,result:{allowed:true,duplicate:false,month:input.month,used:nextState.used,limit:input.limit,remaining:Math.max(0,input.limit-nextState.used)}};
+}
 interface UsageInput {month?:unknown;limit?:unknown;requestId?:unknown;}
 
 export function parseUsageInput(value:unknown):{month:string;limit:number;requestId?:string}|null{
@@ -38,23 +58,12 @@ export class CompanyUsage extends DurableObject<Env>{
   return json({month:input.month,used:state.used,limit:input.limit,remaining:Math.max(0,input.limit-state.used)});
  }
  private async consume(input:{month:string;limit:number;requestId?:string}):Promise<Response>{
-  const month=input.month;
-  const result=await this.ctx.storage.transaction(async(tx)=>{
+  const decision=await this.ctx.storage.transaction(async(tx)=>{
    const stored=await tx.get<UsageState>("usage-state");
-   if(stored&&stored.month>month){
-    return {allowed:false,reason:"stale_month",month:stored.month,used:stored.used,limit:input.limit,remaining:Math.max(0,input.limit-stored.used)};
-   }
-   const state:UsageState=stored?.month===month?stored:{month,used:0,requestIds:[]};
-   if(state.requestIds.includes(input.requestId!)){
-    return {allowed:true,duplicate:true,month,used:state.used,limit:input.limit,remaining:Math.max(0,input.limit-state.used)};
-   }
-   if(state.used>=input.limit){
-    return {allowed:false,reason:"monthly_limit_reached",month,used:state.used,limit:input.limit,remaining:0};
-   }
-   const next:UsageState={month,used:state.used+1,requestIds:[...state.requestIds.slice(-255),input.requestId!]};
-   await tx.put("usage-state",next);
-   return {allowed:true,duplicate:false,month,used:next.used,limit:input.limit,remaining:Math.max(0,input.limit-next.used)};
+   const result=consumeUsageState(stored,{month:input.month,limit:input.limit,requestId:input.requestId!});
+   if(result.nextState)await tx.put("usage-state",result.nextState);
+   return result.result;
   });
-  return json(result,result.allowed?200:429);
+  return json(decision,decision.allowed?200:429);
  }
 }
