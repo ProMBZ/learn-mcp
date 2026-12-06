@@ -51,6 +51,14 @@ Steps 1–20 progressively build Stockroom's sales assistant. Step 21 is a new p
 
 "Claude or ChatGPT connects to a stateless MCP Worker on Cloudflare. Better Auth handles sign-in and OAuth, with D1 storing identity, organization membership and roles. The organization comes from the verified token, not from a tool argument. Before a tool runs, the server checks the user's current membership and role. Business inventory is stored in Neon Postgres through Hyperdrive. Each database operation starts a transaction and sets the organization as transaction-local context. Every inventory table has FORCE ROW LEVEL SECURITY, and the runtime database role is designed to be a non-owner with no BYPASSRLS. The MCP App screens are optional presentation; the ordinary tools remain available if a client does not render a screen."
 
+## Billing and test-mode Stripe
+
+GearStock has company-level Free, Pro and Team allowances of 500, 10,000 and 50,000 MCP tool calls per calendar month (UTC). A company-keyed Durable Object serializes quota updates and deduplicates repeated request IDs. Every MCP tool call is checked before its handler runs, except the plan lookup and checkout-link tools. Only a current shop manager can request a hosted Stripe Checkout session for Pro or Team.
+
+Checkout accepts only an `sk_test_` secret and configured test Price IDs. The Worker verifies Stripe webhook signatures, maps Stripe identifiers to the shop through a protected server-side directory, and applies subscription events idempotently. The webhook does not trust Stripe metadata to choose a tenant. Billing tables are protected by forced Postgres RLS, and the runtime role has no direct access to the global Stripe routing directory.
+
+**What is not claimed:** no Stripe products or prices have yet been created in the user's dashboard, no test secret or webhook signing secret has been configured, no hosted test checkout has been completed, and no Stripe event has been delivered to a deployed Worker. Those external integration steps come after the build and CI validation.
+
 ## Questions you should be able to answer
 
 **Why does the tool not accept an organization ID?** A caller-controlled tenant selector would let an attacker try another shop's identifier. The server derives the organization from verified OAuth claims and re-checks membership in D1.
