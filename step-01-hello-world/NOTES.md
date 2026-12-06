@@ -1,5 +1,8 @@
 # Step 01: Hello World MCP Server
 
+Live MCP URL: https://learn-mcp-step-01.ai-coders.workers.dev/mcp
+Health URL: https://learn-mcp-step-01.ai-coders.workers.dev/
+
 ## Goal
 
 Deploy a minimal remote MCP server on Cloudflare Workers at `/mcp`, with two tools:
@@ -51,32 +54,31 @@ npm run deploy
 
 Record the actual deployed URL here after Wrangler confirms the deployment:
 
-- Live MCP URL: pending deployment
-- Health URL: pending deployment
+- Live MCP URL: https://learn-mcp-step-01.ai-coders.workers.dev/mcp
+- Health URL: https://learn-mcp-step-01.ai-coders.workers.dev/
 
 Do not invent a `workers.dev` hostname before deployment.
 
 ## Client verification
 
-- Claude Desktop / claude.ai: pending live deployment and connector setup.
-- ChatGPT: intentionally deferred until the server is built and verified in Claude; complete before the final hackathon submission if access is available.
-- Screenshot `claude.png`: pending.
-- Screenshot `chatgpt.png`: pending.
+- Claude Desktop / claude.ai: connected and verified. `greet("Muhammad")` returned `Hello, Muhammad! Welcome to Stockroom.`; `get_time("Asia/Karachi")` returned a valid Karachi time and UTC timestamp.
+- ChatGPT: connected and verified. `greet("Muhammad")` returned `Hello, Muhammad! Welcome to Stockroom.`; `get_time("Asia/Karachi")` returned a valid Karachi time and UTC timestamp.
+- Screenshot `claude.png`: committed evidence.
+- Screenshot `chatgpt.png`: committed evidence.
 
 ## Verification status
 
-This commit contains the implementation and test suite. It has **not** yet been installed, executed, typechecked, deployed or connected to an AI client in the learner's environment. Those checks must be completed locally; do not treat the existence of these files as proof that they pass.
+The implementation was installed, checked locally, deployed to Cloudflare and verified through both supported chat clients.
 
 | Check | Status |
 | --- | --- |
 | GitHub files committed | Complete |
-| `npm install` | Pending local execution |
-| `npm run typecheck` | Pending local execution |
-| `npm test` | Pending local execution |
-| MCP Inspector | Pending |
-| Cloudflare deployment | Pending |
-| Claude connection | Pending |
-| ChatGPT connection | Deferred |
+| `npm install` | Passed |
+| `npm run typecheck` | Passed |
+| `npm test` | Passed |
+| Cloudflare deployment | Passed |
+| Claude connection | Passed: `greet` and `get_time` |
+| ChatGPT connection | Passed: `greet` and `get_time` |
 
 ## Reflection
 
