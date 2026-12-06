@@ -247,7 +247,7 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
     [tenant.orgId,event.created]);
    await client.query("UPDATE public.billing_checkout_sessions SET status='expired',processed_at=now() WHERE org_id=$1 AND session_id=$2",
     [tenant.orgId,sessionId]);
-  }  }else if(event.type==="customer.subscription.deleted"){
+  }else if(event.type==="customer.subscription.deleted"){
    await client.query("UPDATE public.company_billing SET plan_key='free',status='active',stripe_customer_id=NULL,stripe_subscription_id=NULL,current_period_end=NULL,last_stripe_event_created=$2,updated_at=now() WHERE org_id=$1",
     [tenant.orgId,event.created]);
   }else if(event.type==="customer.subscription.created"||event.type==="customer.subscription.updated"){
