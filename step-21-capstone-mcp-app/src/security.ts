@@ -151,7 +151,7 @@ export function installToolSecurity(server:McpServer,tenant:TenantContext,securi
    const context=(rawArgs.length>1?rawArgs[1]:rawArgs[0]) as ServerContext|undefined;
    try{
     if(!context?.mcpReq||typeof context.mcpReq.method!=="string"){outcome="error";return failure("Missing authenticated MCP request context.");}
-    const member=await env.AUTH_DB.prepare('SELECT role FROM member WHERE "organizationId"=?1 AND "userId"=?2 LIMIT 1')
+    const member=await env.AUTH_DB.prepare('SELECT role FROM member WHERE organization_id=?1 AND user_id=?2 LIMIT 1')
      .bind(tenant.orgId,tenant.userId).first<{role:string}>();
     if(!member){outcome="error";return failure("You are no longer a member of the selected GearStock company.");}
     const role=member.role==="owner"||member.role==="admin"?"manager":"staff";
