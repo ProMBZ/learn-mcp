@@ -3,6 +3,9 @@ const config=JSON.parse(await readFile(new URL("../wrangler.jsonc",import.meta.u
 const environments=[["dev",config],...Object.entries(config.env??{})];
 const names=new Set(),databaseIds=new Set(),hyperdriveIds=new Set(),resources=new Set();
 const requireProvisioned=process.argv.includes("--require-provisioned");
+const targetIndex=process.argv.indexOf("--target-env");
+const targetEnvironment=targetIndex>=0?process.argv[targetIndex+1]:undefined;
+if(targetEnvironment&&!["dev","staging","production"].includes(targetEnvironment))throw new Error("Target environment must be dev, staging or production.");
 for(const [name,env] of environments){
  if(typeof env.name!=="string"||!env.name.includes("step-21"))throw new Error(name+" Worker name must identify Step 21.");
  if(names.has(env.name))throw new Error("Worker names must be unique.");names.add(env.name);
@@ -15,7 +18,7 @@ for(const [name,env] of environments){
  for(const key of ["AUTH_BASE_URL","MCP_RESOURCE","PUBLIC_BASE_URL"])if(typeof env.vars?.[key]!=="string")throw new Error(name+" is missing "+key);
  const origin=new URL(env.vars.MCP_RESOURCE).origin;
  if(resources.has(origin))throw new Error("Each environment must have a distinct MCP resource origin.");resources.add(origin);
- if(requireProvisioned){
+ if(requireProvisioned&&(!targetEnvironment||targetEnvironment===name)){
   for(const value of [db.database_id,hd.id,env.vars.MCP_RESOURCE,env.vars.AUTH_BASE_URL,env.vars.PUBLIC_BASE_URL])
    if(String(value).includes("REPLACE_WITH"))throw new Error(name+" still has placeholder resource IDs or endpoint values.");
  }
