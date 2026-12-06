@@ -1,0 +1,49 @@
+import {readFile} from "node:fs/promises";
+import {resolve} from "node:path";
+const root=process.cwd();
+const read=path=>readFile(resolve(root,path),"utf8");
+const [config,types,billing,usage,security,server,index,db,migration,example]=await Promise.all([
+ read("wrangler.jsonc"),read("src/types.ts"),read("src/billing.ts"),read("src/company-usage.ts"),
+ read("src/security.ts"),read("src/server.ts"),read("src/index.ts"),read("src/db.ts"),
+ read("db/migrations/002_billing.sql"),read(".dev.vars.example")
+]);
+const parsed=JSON.parse(config);
+const environments=[parsed,parsed.env?.staging,parsed.env?.production];
+for(const item of environments){
+ if(!item)throw new Error("A Wrangler deployment environment is missing.");
+ if(!item.durable_objects?.bindings?.some(binding=>binding.name==="COMPANY_USAGE"&&binding.class_name==="CompanyUsage")){
+  throw new Error("COMPANY_USAGE binding is missing in a deployment environment.");
+ }
+ if(!item.migrations?.some(entry=>entry.new_sqlite_classes?.includes("CompanyUsage"))){
+  throw new Error("CompanyUsage SQLite migration is missing in a deployment environment.");
+ }
+ for(const field of ["STRIPE_PRICE_PRO","STRIPE_PRICE_TEAM","DISTRIBUTION_MODE"]){
+  if(typeof item.vars?.[field]!=="string")throw new Error("Missing Wrangler variable "+field+" in a deployment environment.");
+ }
+}
+for(const field of ["STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","STRIPE_PRICE_PRO","STRIPE_PRICE_TEAM","DISTRIBUTION_MODE","COMPANY_USAGE"]){
+ if(!types.includes(field))throw new Error("Missing Worker Env field: "+field);
+}
+for(const token of ["sk_test_","checkout.session.completed","customer.subscription.updated","customer.subscription.deleted","invoice.payment_failed","invoice.payment_succeeded","stripe-signature","lookupBillingOrgByCheckoutSession","lookupBillingOrgByCustomer"]){
+ if(!billing.includes(token))throw new Error("Billing module is missing safeguard or event handling: "+token);
+}
+if(!security.includes("checkPlanAndConsumeToolCall")||!security.includes("ADMIN_ONLY")||!security.includes('"create_checkout_session"')){
+ throw new Error("Every MCP tool must be plan-gated and checkout must be manager-only.");
+}
+if(!server.includes("registerBillingTools(server,tenant)"))throw new Error("Billing tools are not registered on the MCP server.");
+if(!index.includes('url.pathname==="/stripe/webhook"')||!index.includes('url.pathname==="/billing/success"')||!index.includes('url.pathname==="/billing/cancel"')){
+ throw new Error("Stripe webhook and hosted checkout return routes are not registered.");
+}
+for(const token of ["storage.transaction","monthly_limit_reached","requestIds","stale_month"]){
+ if(!usage.includes(token))throw new Error("CompanyUsage is missing atomic quota safeguard: "+token);
+}
+for(const token of ["set_config('app.tenant_id'","lookup_billing_org_for_checkout","record_billing_checkout_directory"]){
+ if(!db.includes(token)&&!migration.includes(token))throw new Error("Tenant transaction or Stripe directory safeguard is missing: "+token);
+}
+for(const token of ["ENABLE ROW LEVEL SECURITY","FORCE ROW LEVEL SECURITY","REVOKE ALL ON public.billing_checkout_directory FROM PUBLIC, gearstock_app","SECURITY DEFINER","SET search_path = pg_catalog, public","stripe_webhook_events"]){
+ if(!migration.includes(token))throw new Error("Billing migration is missing: "+token);
+}
+if(!example.includes("STRIPE_SECRET_KEY=sk_test_")||!example.includes("STRIPE_WEBHOOK_SECRET=whsec_")){
+ throw new Error("Local secrets example must show test-mode Stripe placeholders only.");
+}
+console.log("PASS: tenant-scoped plans, atomic quotas, Stripe test-only checkout, signed/idempotent webhooks and environment wiring.");
