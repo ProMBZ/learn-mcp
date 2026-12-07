@@ -108,7 +108,7 @@ export function createServer(): McpServer {
           [user.orgId],
         );
         const cities = await client.query(
-          "SELECT customer_id, array_agg(DISTINCT city ORDER BY city) AS cities FROM staging.flat_sales WHERE org_id = $1 GROUP BY customer_id HAVING count(DISTINCT city) > 1",
+          "SELECT customer_id, array_agg(DISTINCT customer_city ORDER BY customer_city) AS cities FROM staging.flat_sales WHERE org_id = $1 GROUP BY customer_id HAVING count(DISTINCT customer_city) > 1",
           [user.orgId],
         );
         const cells = await client.query(

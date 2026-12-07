@@ -56,13 +56,14 @@ The Step 05 Worker is deployed as `learn-mcp-step-05`. The configured Neon migra
 | Better Auth D1 schema | Reused and deployed |
 | Migrations on configured Neon branch | Complete: 001 and 002 already applied |
 | Better Auth D1 identifier reconciliation | Complete: migrations 0003 and 0004 applied remotely |
-| Demo rows copied to own company | Pending Step 05 OAuth org ID |
+| Demo rows copied to own company | Complete for authenticated company |
 | npm install | Complete |
 | npm run typecheck | Complete |
 | npm test | Blocked by installed Cloudflare Vitest runtime missing `cloudflare/test-internal` before tests load |
-| Worker deployment | Complete: version `ffdcc322-a0ca-4f96-98d5-b6e4ad667c50` |
+| Worker deployment | Complete: version `4fa0181e-4ba4-4681-8a85-7c755b96d5a6` |
 | OAuth discovery after D1 repair | Passed: protected-resource and authorization-server metadata return 200 |
 | Auth UI | Complete: visible account switch, password eye, five-character validation, hidden empty errors |
+| `compare_designs` | Fixed `customer_city` column reference; tenant filter preserved |
 | DB queries in Claude | Pending |
 | Claude and ChatGPT client verification | Pending |
 
