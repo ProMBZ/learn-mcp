@@ -33,18 +33,26 @@ Run npm run deploy. It builds the widgets before Wrangler bundles the Worker. Co
 
 ## Verification status
 
-Implementation is built, typechecked and deployed. Client rendering remains to be verified manually.
+Implementation is built, typechecked, deployed and manually verified in the connected MCP clients.
 
 | Check | Status |
 | --- | --- |
 | React widgets compiled to single-file HTML | Passed: orders, sales chart and order form bundles generated |
 | TypeScript checks | Passed: Worker and widget typechecks |
-| MCP Apps resource/tool linkage tests | Pending |
-| Host-to-server form callback | Pending |
+| MCP Apps resource/tool linkage tests | Passed manually: all three tools displayed their intended widgets |
+| Host-to-server form callback | Pending: form opened successfully but no order was submitted |
 | OAuth/MCP endpoint | Passed: live `/mcp` returns the expected 401 challenge and metadata is available |
 | Auth UI and logo | Passed: Step 08 white responsive auth UI and GearStock logo deployed |
-| Claude rendering and theming | Pending manual verification |
-| ChatGPT rendering and theming | Pending manual verification |
+| Claude rendering and theming | Passed: screenshot saved as `claude.png` |
+| ChatGPT rendering and theming | Passed: screenshot saved as `chatgpt.png` |
+
+## Verification run
+
+- `list_orders`: widget displayed successfully; 0 orders returned.
+- `get_sales_summary` with monthly grouping: chart displayed successfully; 0 rows returned.
+- `open_order_form`: interactive order-entry form opened successfully; no order was submitted, so no database write was performed.
+- OAuth selected the company context; no company ID was supplied manually.
+- Empty results are recorded honestly; populated-table and populated-chart behavior still requires seeded business records or one completed test order.
 
 ## Deployment note
 
@@ -58,6 +66,6 @@ Some older step URLs may no longer respond because the Cloudflare free plan limi
 
 Complete after checking rendering and tool callbacks:
 
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- What I learned: MCP Apps lets the model choose a focused React table, chart or form while keeping the server tools as the source of truth.
+- What was hard and how I got past it: The first Step 09 surface used an older auth page, so I carried forward the tested white OAuth UI and fixed discovery before deploying.
+- What I will learn next on my own: How to seed a small tenant-scoped dataset and verify a complete form-to-database callback.
