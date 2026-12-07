@@ -36,6 +36,17 @@ function decodeCursor(value:string):z.infer<typeof cursorSchema>{
 export function createServer():McpServer{
  const server=new McpServer({name:"gearstock-production-sales",version:"1.0.0"});
 
+ server.registerTool("who_am_i",{
+  title:"Show authenticated company",
+  description:"Return the verified user, company and role from the OAuth token. Use this before tenant-scoped checks; never ask for an ID.",
+  inputSchema:z.object({}),
+  outputSchema:z.object({userId:z.string(),orgId:z.string(),role:z.enum(["owner","admin","member"]),tier:z.enum(["shared","enterprise"])}),
+  annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+ },async()=>{
+  const user=identity();
+  return {content:[{type:"text",text:`Authenticated as ${user.userId} in company ${user.orgId} with role ${user.role} on the ${user.tier} tier.`}],structuredContent:user};
+ });
+
  server.registerTool("list_orders",{
   title:"List company orders",
   description:"List recent sales orders for the selected company. Filter by status and use the returned cursor for the next page.",
