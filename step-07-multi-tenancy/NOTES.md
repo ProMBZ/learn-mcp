@@ -41,7 +41,7 @@ Step 07 is deployed with the upgraded GearStock OAuth UI, Streamable HTTP discov
 | Enterprise database/config | Pending separate Hyperdrive target |
 | Same migrations applied to both | Pending enterprise target |
 | Hyperdrive bindings configured | Shared complete; enterprise currently points to shared config |
-| D1 tenant routing and invitations SQL applied | Pending |
+| D1 tenant routing and invitations SQL applied | Complete: migration `0005_tenant_routing_and_invitations.sql` |
 | Settings KV namespace configured | Complete: existing `SETTINGS` binding |
 | npm install/typecheck | Complete |
 | npm test | Pending targeted runtime verification |
@@ -51,8 +51,22 @@ Step 07 is deployed with the upgraded GearStock OAuth UI, Streamable HTTP discov
 | Verified identity tool | Complete: `who_am_i` reports OAuth user, company, role and tier |
 | Claude-readable tenant output | Complete: company and settings values are included in text as well as structuredContent |
 | OAuth discovery and sign-in page | Passed: live endpoints return 200 |
-| Claude connection | Pending |
-| ChatGPT connection | Deferred |
+| Claude connection | Complete: 3/3 MCP calls passed |
+| ChatGPT connection | Complete: 3/3 MCP calls passed |
+
+## Client verification
+
+- Authenticated company: `lM8YgWx118CX42oHy0XCExi0qfcEPWAc`.
+- Role: `admin`; tier: `shared`.
+- `who_am_i`, `list_my_companies` and `get_company_settings`: 3/3 passed in both clients.
+- Settings returned: USD, fiscal year start January (`1`), sales threshold `$0.00`.
+- No company or user ID was manually supplied; the OAuth-selected tenant resolved every result.
+- Enterprise routing and independent cross-tenant isolation remain untested limitations.
+
+Evidence screenshots:
+
+- [Claude verification](./claude.png)
+- [ChatGPT verification](./chatgpt.png)
 
 ## Cloudflare free-plan note
 
