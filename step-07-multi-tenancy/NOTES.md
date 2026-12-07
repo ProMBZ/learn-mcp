@@ -1,4 +1,4 @@
-Live MCP URL: pending deployment
+Live MCP URL: https://learn-mcp-step-07.ai-coders.workers.dev/mcp
 
 # Step 07: Multi-Tenant GearStock Architecture
 
@@ -32,24 +32,30 @@ npm run dev
 
 ## Verification status
 
-Implementation committed; database routing, D1 migrations, cross-tenant tests and client verification have not yet been run. Configure the D1 tier registry and Hyperdrive bindings before trying a tenant with enterprise tier.
+Step 07 is deployed with the upgraded GearStock OAuth UI, Streamable HTTP discovery, and the existing shared Hyperdrive binding. The configured Neon tenant migrations are already applied. The current enterprise binding still references the same existing Hyperdrive config, so dedicated enterprise-database isolation remains to be completed before claiming the enterprise tier is verified.
 
 | Check | Status |
 | --- | --- |
-| Code committed | Complete |
-| Shared and enterprise databases created | Pending |
-| Same migrations applied to both | Pending |
-| Hyperdrive bindings configured | Pending |
+| Code and UI deployment configuration | Complete |
+| Shared database configured | Complete |
+| Enterprise database/config | Pending separate Hyperdrive target |
+| Same migrations applied to both | Pending enterprise target |
+| Hyperdrive bindings configured | Shared complete; enterprise currently points to shared config |
 | D1 tenant routing and invitations SQL applied | Pending |
-| Settings KV namespace configured | Pending |
-| npm install/typecheck/tests | Pending |
+| Settings KV namespace configured | Complete: existing `SETTINGS` binding |
+| npm install/typecheck | Complete |
+| npm test | Pending targeted runtime verification |
 | Cross-tenant matrix | Pending |
+| Worker deployment | Complete: version `0743fe96-cde9-4fb1-9dc9-78d1a7b0072d` |
+| OAuth discovery and sign-in page | Passed: live endpoints return 200 |
 | Claude connection | Pending |
 | ChatGPT connection | Deferred |
 
 ## Cloudflare free-plan note
 
 Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+
+The current Step 07 URL is authoritative. Older verification URLs may not work after Workers were replaced under the free-plan limit.
 
 ## Reflection
 

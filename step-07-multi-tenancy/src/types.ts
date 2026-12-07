@@ -1,5 +1,6 @@
 export type TenantTier="shared"|"enterprise";
 export interface Env {
+  ASSETS:Fetcher;
   AUTH_DB:D1Database;
   SETTINGS:KVNamespace;
   HYPERDRIVE_SHARED:Hyperdrive;
