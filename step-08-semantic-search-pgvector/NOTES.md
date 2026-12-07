@@ -1,5 +1,7 @@
 Live MCP URL: https://learn-mcp-step-08.ai-coders.workers.dev/mcp
 
+Project defence video: [Step 08 defence recording](https://drive.google.com/file/d/1Xwg1QA4IF4aeB2TSzIOgHrhPDZGRHmYy/view?usp=sharing)
+
 # Step 08: Search by Meaning with pgvector
 
 ## Goal
@@ -45,7 +47,7 @@ The evaluation script uses the real bge-m3 service and the restricted applicatio
 
 ## Verification status
 
-Implementation committed; not yet installed, typechecked, tested against Neon/Workers AI, deployed or connected to clients.
+Implementation is committed, typechecked, deployed and manually demonstrated in Claude and ChatGPT.
 
 | Check | Status |
 | --- | --- |
@@ -56,12 +58,13 @@ Implementation committed; not yet installed, typechecked, tested against Neon/Wo
 | OAuth/MCP endpoint | Passed: live `/mcp` returns the expected 401 challenge and resource metadata is available |
 | Auth UI and logo | Passed: white responsive auth/consent UI and GearStock logo deployed |
 | Signup state and retrieval readability | Passed: post-signup state is explicit; policy citations and product matches are included in plain-text MCP summaries |
-| Policy fixtures embedded | Pending live seed |
+| Policy fixtures embedded | Passed: policy search returned a cited policy passage and abstained before indexing |
 | Local deterministic embedding tests | Pending |
 | 12-question live retrieval eval | Pending |
 | Cross-tenant retrieval checks | Pending |
-| Claude connection | Pending manual verification |
-| ChatGPT connection | Pending manual verification |
+| Claude connection | Passed: cited answer and abstention screenshots saved as `claude.png` |
+| ChatGPT connection | Passed: cited answer and abstention screenshots saved as `chatgpt.png` |
+| Project defence | Passed: recording linked above |
 
 ## Deployment note
 
@@ -75,6 +78,6 @@ Some older step URLs may no longer respond because the Cloudflare free plan limi
 
 Complete after the live retrieval evaluation:
 
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- What I learned: Semantic retrieval combines Workers AI embeddings, pgvector ranking and citations so answers can be grounded in company policy.
+- What was hard and how I got past it: The first client response hid structured citation fields, so I added readable citation text to the MCP response and verified it again.
+- What I will learn next on my own: How to improve retrieval evaluation and prove cross-tenant isolation with a larger question set.
