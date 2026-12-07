@@ -1,4 +1,4 @@
-Live MCP URL: pending deployment
+Live MCP URL: https://learn-mcp-step-09.ai-coders.workers.dev/mcp
 
 # Step 09: Generative UI with MCP Apps
 
@@ -33,16 +33,22 @@ Run npm run deploy. It builds the widgets before Wrangler bundles the Worker. Co
 
 ## Verification status
 
-Implementation committed; not yet installed, typechecked, built locally, tested, deployed or connected to clients.
+Implementation is built, typechecked and deployed. Client rendering remains to be verified manually.
 
 | Check | Status |
 | --- | --- |
-| React widgets compiled to single-file HTML | Pending |
-| TypeScript checks | Pending |
+| React widgets compiled to single-file HTML | Passed: orders, sales chart and order form bundles generated |
+| TypeScript checks | Passed: Worker and widget typechecks |
 | MCP Apps resource/tool linkage tests | Pending |
 | Host-to-server form callback | Pending |
-| Claude rendering and theming | Pending |
-| ChatGPT rendering and theming | Deferred |
+| OAuth/MCP endpoint | Passed: live `/mcp` returns the expected 401 challenge and metadata is available |
+| Auth UI and logo | Passed: Step 08 white responsive auth UI and GearStock logo deployed |
+| Claude rendering and theming | Pending manual verification |
+| ChatGPT rendering and theming | Pending manual verification |
+
+## Deployment note
+
+The Worker is deployed as `learn-mcp-step-09` at the URL above. It uses its own D1, KV and Hyperdrive bindings. Hyperdrive query caching is disabled on the existing config `28784f80c1964d52a07685c98bcbe517`; no new Hyperdrive was created. The Cloudflare free-plan note from earlier steps still applies to older URLs.
 
 ## Cloudflare free-plan note
 

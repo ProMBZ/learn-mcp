@@ -98,14 +98,14 @@ export default {
  async fetch(request:Request,env:Env,ctx:ExecutionContext):Promise<Response>{
   const url=new URL(request.url);
   const auth=createAuth(env);
-  if(url.pathname.startsWith("/api/auth/"))return auth.handler(request);
+  if(url.pathname==="/gearstock-logo.png"&&request.method==="GET")return env.ASSETS.fetch(request);
+  if(url.pathname.startsWith("/api/auth/")||url.pathname==="/.well-known/oauth-protected-resource"||url.pathname==="/.well-known/oauth-protected-resource/mcp"||url.pathname==="/.well-known/oauth-authorization-server"||url.pathname==="/.well-known/oauth-authorization-server/api/auth"||url.pathname==="/.well-known/openid-configuration"||url.pathname==="/.well-known/openid-configuration/api/auth")return auth.handler(request);
   if(url.pathname==="/sign-in"&&request.method==="GET")return signInPage(url);
   if(url.pathname==="/consent"&&request.method==="GET")return consent(request,auth);
   if(url.pathname==="/select-organization"&&request.method==="GET")return organizationPicker(request,auth);
   if(url.pathname==="/invite/accept")return acceptInvitation(request,env,auth);
   if(url.pathname==="/"&&request.method==="GET")return Response.json({service:"GearStock multi-tenant sales MCP",status:"ok",mcpEndpoint:"/mcp"});
-  if(url.pathname==="/mcp"&&request.method==="POST")return handleMcp(request,env,ctx,auth);
-  if(url.pathname==="/mcp")return new Response("MCP endpoint accepts POST only.",{status:405});
+  if(url.pathname==="/mcp")return handleMcp(request,env,ctx,auth);
   return new Response("Not found",{status:404});
  }
 } satisfies ExportedHandler<Env>;
