@@ -1,4 +1,4 @@
-Live MCP URL: pending deployment
+Live MCP URL: https://learn-mcp-step-10.ai-coders.workers.dev/mcp
 
 # Step 10: Skills over MCP
 
@@ -38,16 +38,22 @@ In an MCP client that supports Skills over MCP, inspect the skills list and load
 
 ## Verification status
 
-Implementation committed; not yet installed, typechecked, built, tested, deployed or connected to a client.
+Implementation is built, typechecked and deployed. The live OAuth/MCP endpoint checks pass; the local Skills test harness still needs a local Hyperdrive/Postgres connection string.
 
 | Check | Status |
 | --- | --- |
-| Shared skill build | Pending |
-| Tenant playbook generation | Pending |
+| Shared skill build | Passed: monthly-sales-review skill generated |
+| Tenant playbook generation | Deployed; requires authenticated client verification |
 | Tenant isolation/cache checks | Pending |
-| Neon migration and RLS check | Pending |
-| npm install/typecheck/tests | Pending |
+| Neon migration and RLS check | Passed: 006_skill_preferences.sql applied; Hyperdrive caching disabled |
+| npm install/typecheck/tests | Typecheck passed; targeted Skills test blocked by missing local Hyperdrive connection string |
+| OAuth/MCP endpoint | Passed: live `/mcp` returns the expected 401 challenge and metadata is available |
+| Auth UI and logo | Passed: white responsive auth/consent UI and GearStock logo deployed |
 | Skills client verification | Pending |
+
+## Deployment note
+
+The Worker is deployed as `learn-mcp-step-10` at the URL above. It uses its own D1, KV and Hyperdrive bindings. Hyperdrive query caching is disabled on the existing config `03363c6e2cb24a8681e25b3678a4425a`; no new Hyperdrive was created. The local Skills test requires a local Postgres connection string for Cloudflare's test emulator and was not falsely marked as passed.
 
 ## Cloudflare free-plan note
 
