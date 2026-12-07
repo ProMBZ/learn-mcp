@@ -332,8 +332,8 @@ export function createServer():McpServer{
    const abstained=citations.length===0;
    return {
     content:[{type:"text",text:abstained
-     ?"No policy passage met the relevance threshold. I cannot verify a rule for this question."
-     :"Found "+citations.length+" relevant policy passage(s). Use the supplied document and passage citations."}],
+     ?"No policy passage met the relevance threshold ("+threshold+"). I cannot verify a rule for this question."
+     :"Found "+citations.length+" relevant policy passage(s):\n"+citations.map((citation)=>`- ${citation.title}, passage ${citation.passageNumber}, similarity ${citation.similarity.toFixed(3)}\n  ${citation.text}`).join("\n")}],
     structuredContent:{abstained,threshold,citations}
    };
   }catch(error){
@@ -360,9 +360,12 @@ export function createServer():McpServer{
     );
     return result.rows as Array<{product_id:string;product_name:string;description:string;catalog_price:string;similarity:number}>;
    });
+   const output=products.map(p=>({productId:p.product_id,name:p.product_name,description:p.description,catalogPrice:Number(p.catalog_price),similarity:Number(p.similarity)}));
    return {
-    content:[{type:"text",text:"Found "+products.length+" semantically matched catalogue product(s)."}],
-    structuredContent:{products:products.map(p=>({productId:p.product_id,name:p.product_name,description:p.description,catalogPrice:Number(p.catalog_price),similarity:Number(p.similarity)}))}
+    content:[{type:"text",text:output.length===0
+     ?"No semantically matched catalogue products were found for this company."
+     :"Found "+output.length+" semantically matched catalogue product(s):\n"+output.map((product)=>`- ${product.name} — ${product.catalogPrice.toFixed(2)}, similarity ${product.similarity.toFixed(3)}\n  ${product.description}`).join("\n")}],
+    structuredContent:{products:output}
    };
   }catch(error){
    return failure("Product search failed: "+(error instanceof Error?error.message:"retrieval error"),{products:[]});

@@ -55,6 +55,7 @@ Implementation committed; not yet installed, typechecked, tested against Neon/Wo
 | Auth D1 migrations | Passed: Step 08 D1 migrations applied remotely |
 | OAuth/MCP endpoint | Passed: live `/mcp` returns the expected 401 challenge and resource metadata is available |
 | Auth UI and logo | Passed: white responsive auth/consent UI and GearStock logo deployed |
+| Signup state and retrieval readability | Passed: post-signup state is explicit; policy citations and product matches are included in plain-text MCP summaries |
 | Policy fixtures embedded | Pending live seed |
 | Local deterministic embedding tests | Pending |
 | 12-question live retrieval eval | Pending |
