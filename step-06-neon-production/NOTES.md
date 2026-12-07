@@ -47,7 +47,7 @@ Step 06 is deployed with its existing Hyperdrive configuration and the upgraded 
 | Hyperdrive ID configured | Complete: existing Hyperdrive preserved |
 | npm install/typecheck | Complete |
 | npm test | Pending targeted runtime verification |
-| RLS data matrix | Pending |
+| RLS data matrix | Pending independent cross-company test |
 | Worker deployment | Complete: version `5fe8325f-a1a8-4e0d-8690-c56e52b92583` |
 | Verified identity tool | Complete: `who_am_i` uses OAuth claims only |
 | Streamable HTTP probe | Fixed: `GET /mcp` now reaches MCP auth and returns the OAuth challenge instead of 405 |
@@ -59,17 +59,23 @@ Step 06 is deployed with its existing Hyperdrive configuration and the upgraded 
 ## Client verification
 
 - ChatGPT: 4/4 MCP calls passed; 10 orders, 5 monthly revenue rows and 8 product rows returned.
-- Claude: OAuth and all 4 tool calls passed, but the client initially displayed only one-line confirmations. The server returned the same structured rows; readable text output was added so Claude can display them too.
+- Claude: 4/4 MCP calls passed with full order and analytics rows visible.
 - Company used: `o0VBbqaUY7qXhgA4OSruNsxYopgYf0qc`; role: `admin`.
 - No company ID was supplied to any tool call.
+- Orders, monthly revenue and product revenue reconciled to `1,203.50`.
+- OAuth discovery and the sign-in page returned HTTP 200.
 - Independent cross-company RLS testing remains a separate evidence item.
-| OAuth discovery and sign-in page | Passed: live endpoints return 200 |
-| Claude connection | Pending |
-| ChatGPT connection | Deferred |
+
+Evidence screenshots:
+
+- [Claude verification](./claude.png)
+- [ChatGPT verification](./chatgpt.png)
 
 ## Cloudflare free-plan note
 
 Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+
+The older verification URL could not be relied on after Workers were replaced under the free-plan limit. Use the live URL at the top of this file for grading and screenshots.
 
 ## Reflection
 
