@@ -48,9 +48,12 @@ Step 06 is deployed with its existing Hyperdrive configuration and the upgraded 
 | npm install/typecheck | Complete |
 | npm test | Pending targeted runtime verification |
 | RLS data matrix | Pending |
-| Worker deployment | Complete: version `908732d4-1d7b-44bf-b4c2-bdd83ae28255` |
+| Worker deployment | Complete: version `350a9207-926b-468f-843c-0745aab5a7e7` |
 | Verified identity tool | Complete: `who_am_i` uses OAuth claims only |
 | Streamable HTTP probe | Fixed: `GET /mcp` now reaches MCP auth and returns the OAuth challenge instead of 405 |
+| Hyperdrive origin | Corrected to the main GearStock Neon branch; query caching disabled |
+| Authenticated tenant data | Verified: 14 orders and 8 products visible through the restricted role with tenant context |
+| Authorization UI | Refined to a compact white, low-noise surface with clearer contrast and spacing |
 | OAuth discovery and sign-in page | Passed: live endpoints return 200 |
 | Claude connection | Pending |
 | ChatGPT connection | Deferred |
