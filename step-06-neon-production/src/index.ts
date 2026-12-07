@@ -85,8 +85,9 @@ export default {
     if (url.pathname === "/" && request.method === "GET") {
       return Response.json({ service: "GearStock OAuth Notes MCP", status: "ok", mcpEndpoint: "/mcp", authorization: "/api/auth" });
     }
-    if (url.pathname === "/mcp" && request.method === "POST") return handleMcp(request, env, ctx, auth);
-    if (url.pathname === "/mcp") return new Response("MCP endpoint accepts POST only.", { status: 405 });
+    // Streamable HTTP clients may probe with GET before sending JSON-RPC POSTs.
+    // Let the MCP handler negotiate the transport instead of rejecting the probe.
+    if (url.pathname === "/mcp") return handleMcp(request, env, ctx, auth);
     return new Response("Not found", { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

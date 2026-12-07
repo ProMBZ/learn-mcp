@@ -48,8 +48,9 @@ Step 06 is deployed with its existing Hyperdrive configuration and the upgraded 
 | npm install/typecheck | Complete |
 | npm test | Pending targeted runtime verification |
 | RLS data matrix | Pending |
-| Worker deployment | Complete: version `2736bf8a-10a1-4641-b4a9-6cf51fc0d651` |
+| Worker deployment | Complete: version `908732d4-1d7b-44bf-b4c2-bdd83ae28255` |
 | Verified identity tool | Complete: `who_am_i` uses OAuth claims only |
+| Streamable HTTP probe | Fixed: `GET /mcp` now reaches MCP auth and returns the OAuth challenge instead of 405 |
 | OAuth discovery and sign-in page | Passed: live endpoints return 200 |
 | Claude connection | Pending |
 | ChatGPT connection | Deferred |
