@@ -1,4 +1,5 @@
 export interface Env {
+  ASSETS: Fetcher;
   AUTH_DB:D1Database;
   HYPERDRIVE:Hyperdrive;
   BETTER_AUTH_SECRET:string;

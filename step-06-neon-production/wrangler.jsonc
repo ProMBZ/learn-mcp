@@ -4,18 +4,22 @@
   "main":"src/index.ts",
   "compatibility_date":"2026-12-04",
   "workers_dev":true,
+  "assets":{
+    "directory":"./public",
+    "binding":"ASSETS"
+  },
   "vars":{
-    "AUTH_BASE_URL":"http://localhost:8787",
-    "MCP_RESOURCE":"https://REPLACE_WITH_STEP_06_WORKER_HOST/mcp"
+    "AUTH_BASE_URL":"https://learn-mcp-step-06.ai-coders.workers.dev",
+    "MCP_RESOURCE":"https://learn-mcp-step-06.ai-coders.workers.dev/mcp"
   },
   "d1_databases":[{
     "binding":"AUTH_DB",
-    "database_name":"gearstock-auth-step-04",
-    "database_id":"REPLACE_WITH_D1_DATABASE_ID",
+    "database_name":"gearstock-auth-step-06",
+    "database_id":"4955e3c9-95e5-4a1c-9054-0b7410443451",
     "migrations_dir":"migrations"
   }],
   "hyperdrive":[{
     "binding":"HYPERDRIVE",
-    "id":"REPLACE_WITH_STEP_06_HYPERDRIVE_ID"
+    "id":"85bab2420275466189d432b3b258474c"
   }]
 }

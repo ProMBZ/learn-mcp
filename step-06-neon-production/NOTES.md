@@ -1,4 +1,4 @@
-Live MCP URL: pending deployment
+Live MCP URL: https://learn-mcp-step-06.ai-coders.workers.dev/mcp
 
 # Step 06: Production Data Tools on Neon
 
@@ -37,16 +37,19 @@ npm run dev
 
 ## Verification status
 
-Implementation committed; not yet installed, typechecked, tested against Neon, deployed or connected to clients. Run the RLS matrix with the restricted role, not a database owner connection.
+Step 06 is deployed with its existing Hyperdrive configuration and the upgraded GearStock OAuth UI. The Neon migration runner confirms the staging, normalized-schema and forced-RLS migrations are already applied on the configured branch.
 
 | Check | Status |
 | --- | --- |
-| Code committed | Complete |
-| Neon branch and role configured | Pending |
-| RLS migration applied | Pending |
-| Hyperdrive ID configured | Pending |
-| npm install/typecheck/tests | Pending |
+| Code and UI deployment configuration | Complete |
+| Neon branch and role configured | Configured |
+| RLS migration applied | Complete: 003_forced_rls.sql |
+| Hyperdrive ID configured | Complete: existing Hyperdrive preserved |
+| npm install/typecheck | Complete |
+| npm test | Pending targeted runtime verification |
 | RLS data matrix | Pending |
+| Worker deployment | Complete: version `0fe96c2d-fef2-41c4-bf83-7565dadb8d8d` |
+| OAuth discovery and sign-in page | Passed: live endpoints return 200 |
 | Claude connection | Pending |
 | ChatGPT connection | Deferred |
 
