@@ -1,4 +1,4 @@
-Live MCP URL: pending deployment
+Live MCP URL: https://learn-mcp-step-05.ai-coders.workers.dev/mcp
 
 # Step 05: Relational Databases and Normal Forms with Neon
 
@@ -14,7 +14,7 @@ Replace the notes store with a Neon-backed sales model normalized through 3NF, w
 - Staging schema: staging.flat_sales
 - Normalized tables: customers, categories, products, orders, order_items
 - Tenant key: org_id included in every composite primary and foreign key
-- Read-only tools: describe_schema, answer_business_question, compare_designs
+- Read-only tools: who_am_i, describe_schema, answer_business_question, compare_designs
 - SQL policy: ten named, parameterized queries; no arbitrary SQL from the model
 
 ## Setup
@@ -47,18 +47,19 @@ The migration runner creates a history table, applies numbered SQL files in lexi
 
 ## Verification status
 
-Files have been committed, but this step has not been installed, typechecked, tested against a database, deployed or connected to a client. Do not say the schema or migration has passed until it has been run on a fresh Neon branch.
+The Step 05 Worker is deployed as `learn-mcp-step-05`. The configured Neon migration history already contains `001_staging.sql` and `002_normalize.sql`; the application role can read the normalized schema. The Worker exposes a verified `who_am_i` tool so the tenant ID can be obtained from OAuth before seeding demo data.
 
 | Check | Status |
 | --- | --- |
-| Code committed | Complete |
-| Neon project/branch and connection string | Pending |
-| Better Auth D1 schema | Reuse Step 04 setup |
-| Migrations on fresh Neon branch | Pending |
-| Demo rows copied to own company | Pending |
-| npm install | Pending |
-| npm run typecheck | Pending |
-| npm test | Pending |
+| Code and deployment configuration | Complete |
+| Neon project/branch and connection string | Configured |
+| Better Auth D1 schema | Reused and deployed |
+| Migrations on configured Neon branch | Complete: 001 and 002 already applied |
+| Demo rows copied to own company | Pending Step 05 OAuth org ID |
+| npm install | Complete |
+| npm run typecheck | Complete |
+| npm test | Blocked by installed Cloudflare Vitest runtime missing `cloudflare/test-internal` before tests load |
+| Worker deployment | Complete: version `37bbdc5b-a1ed-44b8-98d1-21243814e1f8` |
 | DB queries in Claude | Pending |
 | Claude and ChatGPT client verification | Pending |
 

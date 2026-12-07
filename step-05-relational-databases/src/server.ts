@@ -14,6 +14,20 @@ function identity(): AuthenticatedUser {
 export function createServer(): McpServer {
   const server = new McpServer({ name: "gearstock-sales-schema", version: "1.0.0" });
 
+  server.registerTool("who_am_i", {
+    title: "Show authenticated company",
+    description: "Return the verified user, company and role from the OAuth token. Use this before database seeding or tenant-scoped checks; never ask the person to supply an ID.",
+    inputSchema: z.object({}),
+    outputSchema: z.object({ userId: z.string(), orgId: z.string(), role: z.enum(["owner", "admin", "member"]) }),
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, async () => {
+    const user = identity();
+    return {
+      content: [{ type: "text", text: `Authenticated as ${user.userId} in company ${user.orgId} with role ${user.role}.` }],
+      structuredContent: user,
+    };
+  });
+
   server.registerTool("describe_schema", {
     title: "Describe the sales database",
     description: "Explain GearStock's normalized 3NF sales schema, its primary keys, composite foreign keys and why order_items keeps the sale-time unit_price. Use before answering structural questions about the data.",

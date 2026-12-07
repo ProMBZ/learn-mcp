@@ -1,4 +1,5 @@
 export interface Env {
+  ASSETS: Fetcher;
   AUTH_DB: D1Database;
   BETTER_AUTH_SECRET: string;
   AUTH_BASE_URL: string;

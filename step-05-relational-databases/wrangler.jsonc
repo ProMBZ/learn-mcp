@@ -4,15 +4,19 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-04",
   "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
   "vars": {
-    "AUTH_BASE_URL": "http://localhost:8787",
-    "MCP_RESOURCE": "https://REPLACE_WITH_STEP_05_WORKER_HOST/mcp"
+    "AUTH_BASE_URL": "https://learn-mcp-step-05.ai-coders.workers.dev",
+    "MCP_RESOURCE": "https://learn-mcp-step-05.ai-coders.workers.dev/mcp"
   },
   "d1_databases": [
     {
       "binding": "AUTH_DB",
-      "database_name": "gearstock-auth-step-04",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_name": "gearstock-auth-step-05",
+      "database_id": "e31cdcb2-301b-4731-a76c-8fae7f623650",
       "migrations_dir": "migrations"
     }
   ]

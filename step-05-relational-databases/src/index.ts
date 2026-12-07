@@ -69,7 +69,16 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const auth = createAuth(env);
-    if (url.pathname.startsWith("/api/auth/")) return auth.handler(request);
+    if (url.pathname === "/gearstock-logo.png" && request.method === "GET") return env.ASSETS.fetch(request);
+    if (
+      url.pathname.startsWith("/api/auth/") ||
+      url.pathname === "/.well-known/oauth-protected-resource" ||
+      url.pathname === "/.well-known/oauth-protected-resource/mcp" ||
+      url.pathname === "/.well-known/oauth-authorization-server" ||
+      url.pathname === "/.well-known/oauth-authorization-server/api/auth" ||
+      url.pathname === "/.well-known/openid-configuration" ||
+      url.pathname === "/.well-known/openid-configuration/api/auth"
+    ) return auth.handler(request);
     if (url.pathname === "/sign-in" && request.method === "GET") return signInPage(url);
     if (url.pathname === "/consent" && request.method === "GET") return getConsentPage(request, auth);
     if (url.pathname === "/select-organization" && request.method === "GET") return getOrganizationPicker(request, auth);
