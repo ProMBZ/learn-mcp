@@ -44,6 +44,10 @@ Implementation committed; not yet installed, typechecked, built locally, tested,
 | Claude rendering and theming | Pending |
 | ChatGPT rendering and theming | Deferred |
 
+## Cloudflare free-plan note
+
+Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+
 ## Reflection
 
 Complete after checking rendering and tool callbacks:

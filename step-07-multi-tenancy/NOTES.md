@@ -47,6 +47,10 @@ Implementation committed; database routing, D1 migrations, cross-tenant tests an
 | Claude connection | Pending |
 | ChatGPT connection | Deferred |
 
+## Cloudflare free-plan note
+
+Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+
 ## Reflection
 
 Complete after exercising both tenant tiers and the invite flow:

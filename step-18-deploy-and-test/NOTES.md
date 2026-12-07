@@ -29,6 +29,10 @@ Live MCP URLs:
 
 Complete `CLIENT-TEST-PLAN.md` and attach screenshots only after removing private data. No live deployment or client pass is claimed by this template.
 
+## Cloudflare free-plan note
+
+Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+
 ## Reflection
 - What I learned: write in my own words after testing Step 18.
 - What was hard: write in my own words after testing Step 18.

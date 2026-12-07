@@ -15,6 +15,10 @@ No Step 16 Worker has been deployed from this commit. Replace this line with the
 - Confirmation replay checks: pending
 - Claude and ChatGPT client checks: pending
 
+## Cloudflare free-plan note
+
+Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+
 ## Reflection
 
 - What I learned: write after completing and testing Step 16.

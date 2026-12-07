@@ -55,6 +55,10 @@ The checks below are intentionally not marked as passed merely because an AI age
 
 Continue with `step-01-hello-world/`. Install dependencies, generate Worker types, run typechecking and tests, then start the local Worker and inspect `/mcp` with the MCP Inspector.
 
+## Cloudflare free-plan note
+
+Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+
 ## Reflection
 
 Complete these three lines in your own words after finishing the readiness exercises:

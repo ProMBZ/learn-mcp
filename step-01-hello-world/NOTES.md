@@ -80,6 +80,10 @@ The implementation was installed, checked locally, deployed to Cloudflare and ve
 | Claude connection | Passed: `greet` and `get_time` |
 | ChatGPT connection | Passed: `greet` and `get_time` |
 
+## Cloudflare free-plan note
+
+Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+
 ## Reflection
 
 Complete these in your own words after running and reviewing the implementation:

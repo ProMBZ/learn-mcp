@@ -36,7 +36,7 @@ MCP: http://localhost:8787/mcp
 
 ## Verification status
 
-The Worker is deployed and its OAuth discovery endpoints are live. The Better Auth D1 schema was reconciled to the installed adapter without deleting data. Final client sign-in, consent, company selection and membership-revocation checks are the remaining manual evidence.
+The Worker is deployed and its OAuth discovery endpoints are live. The Better Auth D1 schema was reconciled to the installed adapter without deleting data. Claude and ChatGPT both completed the authenticated identity, private-note, company-member and OAuth-scope verification.
 
 | Check | Status |
 | --- | --- |
@@ -47,21 +47,26 @@ The Worker is deployed and its OAuth discovery endpoints are live. The Better Au
 | Secrets configured | Complete |
 | npm install | Complete |
 | npm run typecheck | Complete |
-| npm test | Pending targeted client evidence |
+| npm test | Complete; 2 tests passed |
 | OAuth discovery and CIMD | Complete; live metadata returns HTTP 200 |
-| Sign-in and consent | Pending |
-| Company selection and role re-check | Pending |
-| Claude connection | Pending |
-| ChatGPT connection | Pending |
+| Sign-in and consent | Complete |
+| Company selection and role re-check | Complete |
+| Claude connection | Complete; screenshot captured |
+| ChatGPT connection | Complete; screenshot captured |
 
-The authorization experience now uses the supplied GearStock team/package logo, a responsive dark-green visual system, clearer permission review, accessible focus states, mobile layouts, workspace selection, and explicit sign-in/create-account switching. The OAuth protocol and security checks remain unchanged.
+The authorization experience uses the supplied GearStock team/package logo, a responsive white visual system, clearer permission review, accessible focus states, mobile layouts, workspace selection, password visibility control and explicit sign-in/create-account switching. The OAuth protocol and security checks remain unchanged.
 
 ## Live evidence
 
 - Protected-resource metadata: `https://learn-mcp-step-04.ai-coders.workers.dev/.well-known/oauth-protected-resource`
 - Authorization-server metadata: `https://learn-mcp-step-04.ai-coders.workers.dev/api/auth/.well-known/openid-configuration`
 - JWKS: `https://learn-mcp-step-04.ai-coders.workers.dev/api/auth/jwks`
-- Screenshots: add `claude.png` and `chatgpt.png` after the fresh OAuth connection and the bundled verification prompt succeed.
+- Screenshots: `claude.png` and `chatgpt.png` capture successful authenticated verification.
+- Evidence: both clients retrieved server-issued identity and company context without prompt-supplied user/company IDs. Claude confirmed the note list after KV propagation; ChatGPT confirmed creation, retrieval and company-member access.
+
+## Cloudflare free-plan note
+
+Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
 
 ## Enterprise-Managed Authorization
 
