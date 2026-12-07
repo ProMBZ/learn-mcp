@@ -1,4 +1,4 @@
-Live MCP URL: pending deployment
+Live MCP URL: https://learn-mcp-step-08.ai-coders.workers.dev/mcp
 
 # Step 08: Search by Meaning with pgvector
 
@@ -49,14 +49,22 @@ Implementation committed; not yet installed, typechecked, tested against Neon/Wo
 
 | Check | Status |
 | --- | --- |
-| pgvector extension and migration applied to both database tiers | Pending |
-| AI binding configured | Pending |
-| Policy fixtures embedded | Pending |
+| pgvector extension and migration applied to the configured Neon branch | Passed: `005_pgvector.sql` already applied |
+| AI binding configured | Passed: Workers AI binding deployed with `EMBEDDING_MODE=workers-ai` |
+| Hyperdrive query caching | Passed: disabled on existing config `0c425e52961b40ffb3489fad3fde49ae` |
+| Auth D1 migrations | Passed: Step 08 D1 migrations applied remotely |
+| OAuth/MCP endpoint | Passed: live `/mcp` returns the expected 401 challenge and resource metadata is available |
+| Auth UI and logo | Passed: white responsive auth/consent UI and GearStock logo deployed |
+| Policy fixtures embedded | Pending live seed |
 | Local deterministic embedding tests | Pending |
 | 12-question live retrieval eval | Pending |
 | Cross-tenant retrieval checks | Pending |
-| Claude connection | Pending |
-| ChatGPT connection | Deferred |
+| Claude connection | Pending manual verification |
+| ChatGPT connection | Pending manual verification |
+
+## Deployment note
+
+The Worker is deployed as `learn-mcp-step-08` at the URL above. Both shared and enterprise bindings currently reference the existing Hyperdrive configuration `0c425e52961b40ffb3489fad3fde49ae`; no new Hyperdrive was created. The Cloudflare free-plan limit may make older step URLs unavailable after replacing Workers, so the live URL recorded here is authoritative.
 
 ## Cloudflare free-plan note
 
