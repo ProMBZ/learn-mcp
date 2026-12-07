@@ -68,6 +68,9 @@ async function handleMcp(request: Request, env: Env, ctx: ExecutionContext, auth
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === "/gearstock-logo.png" && request.method === "GET") {
+      return env.ASSETS.fetch(request);
+    }
     const auth = createAuth(env);
     // Better Auth serves OAuth provider metadata under its base path and
     // protected-resource metadata at the public RFC 9728 well-known paths.

@@ -54,6 +54,8 @@ The Worker is deployed and its OAuth discovery endpoints are live. The Better Au
 | Claude connection | Pending |
 | ChatGPT connection | Pending |
 
+The authorization experience now uses the supplied GearStock team/package logo, a responsive dark-green visual system, clearer permission review, accessible focus states, mobile layouts, workspace selection, and explicit sign-in/create-account switching. The OAuth protocol and security checks remain unchanged.
+
 ## Live evidence
 
 - Protected-resource metadata: `https://learn-mcp-step-04.ai-coders.workers.dev/.well-known/oauth-protected-resource`

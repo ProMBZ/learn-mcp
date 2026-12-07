@@ -4,6 +4,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-04",
   "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
   "vars": {
     "AUTH_BASE_URL": "https://learn-mcp-step-04.ai-coders.workers.dev",
     "MCP_RESOURCE": "https://learn-mcp-step-04.ai-coders.workers.dev/mcp"
