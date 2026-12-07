@@ -68,8 +68,9 @@ export function createServer():McpServer{
    const hasMore=result.length>pageSize;
    const rows=result.slice(0,pageSize);
    const last=rows[rows.length-1];
+   const readableRows=rows.map(row=>`${row.order_id} — ${row.customer_name} — ${row.status} — ${String(row.order_date).slice(0,10)} — ${Number(row.total).toFixed(2)}`).join("; ");
    return {
-    content:[{type:"text",text:"Returned "+rows.length+" order(s) for your company."}],
+    content:[{type:"text",text:"Returned "+rows.length+" order(s) for your company: "+readableRows+"."}],
     structuredContent:{
      orders:rows.map(row=>({orderId:row.order_id,orderDate:String(row.order_date).slice(0,10),status:row.status,customerName:row.customer_name,total:Number(row.total)})),
      nextCursor:hasMore&&last?encodeCursor({orderDate:String(last.order_date).slice(0,10),orderId:last.order_id}):null
@@ -101,7 +102,8 @@ export function createServer():McpServer{
     const q=await client.query(sql[groupBy],[user.orgId,from,to,limit??20]);
     return q.rows as Array<Record<string,unknown>>;
    });
-   return {content:[{type:"text",text:"Prepared sales summary by "+groupBy+"."}],structuredContent:{groupBy,rows}};
+   const readableRows=rows.map(row=>Object.entries(row).map(([key,value])=>key+"="+String(value)).join(", ")).join("; ");
+   return {content:[{type:"text",text:"Prepared sales summary by "+groupBy+": "+readableRows+"."}],structuredContent:{groupBy,rows}};
   }catch(error){
    return failure("Could not summarize sales: "+(error instanceof Error?error.message:"database error"),{groupBy,rows:[]});
   }

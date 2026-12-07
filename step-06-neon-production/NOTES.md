@@ -48,12 +48,21 @@ Step 06 is deployed with its existing Hyperdrive configuration and the upgraded 
 | npm install/typecheck | Complete |
 | npm test | Pending targeted runtime verification |
 | RLS data matrix | Pending |
-| Worker deployment | Complete: version `350a9207-926b-468f-843c-0745aab5a7e7` |
+| Worker deployment | Complete: version `5fe8325f-a1a8-4e0d-8690-c56e52b92583` |
 | Verified identity tool | Complete: `who_am_i` uses OAuth claims only |
 | Streamable HTTP probe | Fixed: `GET /mcp` now reaches MCP auth and returns the OAuth challenge instead of 405 |
 | Hyperdrive origin | Corrected to the main GearStock Neon branch; query caching disabled |
 | Authenticated tenant data | Verified: 14 orders and 8 products visible through the restricted role with tenant context |
 | Authorization UI | Refined to a compact white, low-noise surface with clearer contrast and spacing |
+| Claude/ChatGPT structured output | Improved: order and summary rows are now included in human-readable text as well as structuredContent |
+
+## Client verification
+
+- ChatGPT: 4/4 MCP calls passed; 10 orders, 5 monthly revenue rows and 8 product rows returned.
+- Claude: OAuth and all 4 tool calls passed, but the client initially displayed only one-line confirmations. The server returned the same structured rows; readable text output was added so Claude can display them too.
+- Company used: `o0VBbqaUY7qXhgA4OSruNsxYopgYf0qc`; role: `admin`.
+- No company ID was supplied to any tool call.
+- Independent cross-company RLS testing remains a separate evidence item.
 | OAuth discovery and sign-in page | Passed: live endpoints return 200 |
 | Claude connection | Pending |
 | ChatGPT connection | Deferred |
