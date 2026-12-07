@@ -60,8 +60,9 @@ The Step 05 Worker is deployed as `learn-mcp-step-05`. The configured Neon migra
 | npm install | Complete |
 | npm run typecheck | Complete |
 | npm test | Blocked by installed Cloudflare Vitest runtime missing `cloudflare/test-internal` before tests load |
-| Worker deployment | Complete: version `37bbdc5b-a1ed-44b8-98d1-21243814e1f8` |
+| Worker deployment | Complete: version `ffdcc322-a0ca-4f96-98d5-b6e4ad667c50` |
 | OAuth discovery after D1 repair | Passed: protected-resource and authorization-server metadata return 200 |
+| Auth UI | Complete: visible account switch, password eye, five-character validation, hidden empty errors |
 | DB queries in Claude | Pending |
 | Claude and ChatGPT client verification | Pending |
 
