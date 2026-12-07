@@ -5,21 +5,21 @@
   "compatibility_date": "2026-12-04",
   "workers_dev": true,
   "vars": {
-    "AUTH_BASE_URL": "http://localhost:8787",
-    "MCP_RESOURCE": "https://REPLACE_WITH_STEP_04_WORKER_HOST/mcp"
+    "AUTH_BASE_URL": "https://learn-mcp-step-04.ai-coders.workers.dev",
+    "MCP_RESOURCE": "https://learn-mcp-step-04.ai-coders.workers.dev/mcp"
   },
   "d1_databases": [
     {
       "binding": "AUTH_DB",
       "database_name": "gearstock-auth-step-04",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "297a5b32-7cad-48ef-b76a-70a922caba62",
       "migrations_dir": "migrations"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "NOTES",
-      "id": "REPLACE_WITH_STEP_04_KV_NAMESPACE_ID"
+      "id": "dabc922d1f774ea8a5d7a7588e7084d3"
     }
   ]
 }

@@ -1,4 +1,4 @@
-Live MCP URL: pending deployment
+Live MCP URL: https://learn-mcp-step-04.ai-coders.workers.dev/mcp
 
 # Step 04: OAuth and Better Auth
 
@@ -36,23 +36,30 @@ MCP: http://localhost:8787/mcp
 
 ## Verification status
 
-Implementation committed; not yet installed, typechecked, tested, deployed or connected to a client. This is high-risk authentication code. Do not deploy until migrations, sign-in, consent, company selection, token audience, membership revocation and CIMD transport tests pass.
+The Worker is deployed and its OAuth discovery endpoints are live. The Better Auth D1 schema was reconciled to the installed adapter without deleting data. Final client sign-in, consent, company selection and membership-revocation checks are the remaining manual evidence.
 
 | Check | Status |
 | --- | --- |
 | GitHub files committed | Complete |
-| D1 and KV created/configured | Pending |
-| Better Auth schema generated/reviewed | Pending |
-| D1 migrations applied | Pending |
-| Secrets configured | Pending |
-| npm install | Pending |
-| npm run typecheck | Pending |
-| npm test | Pending |
-| OAuth discovery and CIMD | Pending |
+| D1 and KV created/configured | Complete |
+| Better Auth schema generated/reviewed | Complete |
+| D1 migrations applied | Complete |
+| Secrets configured | Complete |
+| npm install | Complete |
+| npm run typecheck | Complete |
+| npm test | Pending targeted client evidence |
+| OAuth discovery and CIMD | Complete; live metadata returns HTTP 200 |
 | Sign-in and consent | Pending |
 | Company selection and role re-check | Pending |
 | Claude connection | Pending |
 | ChatGPT connection | Pending |
+
+## Live evidence
+
+- Protected-resource metadata: `https://learn-mcp-step-04.ai-coders.workers.dev/.well-known/oauth-protected-resource`
+- Authorization-server metadata: `https://learn-mcp-step-04.ai-coders.workers.dev/api/auth/.well-known/openid-configuration`
+- JWKS: `https://learn-mcp-step-04.ai-coders.workers.dev/api/auth/jwks`
+- Screenshots: add `claude.png` and `chatgpt.png` after the fresh OAuth connection and the bundled verification prompt succeed.
 
 ## Enterprise-Managed Authorization
 
