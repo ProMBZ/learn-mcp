@@ -1,5 +1,7 @@
 Live MCP URL: https://learn-mcp-step-10.ai-coders.workers.dev/mcp
 
+Project defence video: [Step 10 defence recording](https://drive.google.com/file/d/1wlsE-qZ-wJN2u0kCoOw6OWewr4pmYecZ/view?usp=sharing)
+
 # Step 10: Skills over MCP
 
 ## Goal
@@ -43,13 +45,23 @@ Implementation is built, typechecked and deployed. The live OAuth/MCP endpoint c
 | Check | Status |
 | --- | --- |
 | Shared skill build | Passed: monthly-sales-review skill generated |
-| Tenant playbook generation | Deployed; requires authenticated client verification |
+| Tenant playbook generation | Passed through authenticated company settings/playbook output; direct Skills resource loading remains client-limited |
 | Tenant isolation/cache checks | Pending |
 | Neon migration and RLS check | Passed: 006_skill_preferences.sql applied; Hyperdrive caching disabled |
 | npm install/typecheck/tests | Typecheck passed; targeted Skills test blocked by missing local Hyperdrive connection string |
 | OAuth/MCP endpoint | Passed: live `/mcp` returns the expected 401 challenge and metadata is available |
 | Auth UI and logo | Passed: white responsive auth/consent UI and GearStock logo deployed |
-| Skills client verification | Pending |
+| Skills client verification | Client-limited: Claude/ChatGPT completed the available fallback verification; direct Skills loading was not exposed |
+
+## Verification run
+
+- 7/7 available MCP calls completed successfully in Claude and ChatGPT.
+- Authenticated company membership and settings were retrieved without manually supplied company IDs.
+- Monthly, product and customer sales widgets rendered successfully with zero rows because this company has no seeded sales records.
+- The policy search abstained at threshold `0.35` because no matching policy passage was available.
+- The company playbook output showed the authenticated company's settings and recommendations without changing data.
+- The shared Skills-over-MCP and dynamic playbook resources were not exposed by the current client interface; this limitation is recorded rather than presented as a successful direct Skills load.
+- Evidence: `claude.png`, `chatgpt.png` and the defence video linked above.
 
 ## Deployment note
 
@@ -63,6 +75,6 @@ Some older step URLs may no longer respond because the Cloudflare free plan limi
 
 Complete after comparing the same skill names under two different company connections:
 
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- What I learned: Skills package reusable procedures while authenticated tools and widgets provide the company-scoped data and actions.
+- What was hard and how I got past it: The clients did not expose direct Skills loading, so I demonstrated the authenticated sales, settings, policy and widget fallback behavior and documented the support limitation.
+- What I will learn next on my own: How to validate Skills-over-MCP directly in a client that exposes skills/list, skills/get and resources/read.
