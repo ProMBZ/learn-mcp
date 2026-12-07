@@ -46,9 +46,10 @@ Step 07 is deployed with the upgraded GearStock OAuth UI, Streamable HTTP discov
 | npm install/typecheck | Complete |
 | npm test | Pending targeted runtime verification |
 | Cross-tenant matrix | Pending |
-| Worker deployment | Complete: version `d51cd17e-2382-43fc-aa86-ec2f908f2a79` |
+| Worker deployment | Complete: version `6bbaf574-7e18-4213-92f3-cb05f7eb1493` |
 | D1 tenant routing/invitation tables | Complete: migration `0005_tenant_routing_and_invitations.sql` |
 | Verified identity tool | Complete: `who_am_i` reports OAuth user, company, role and tier |
+| Claude-readable tenant output | Complete: company and settings values are included in text as well as structuredContent |
 | OAuth discovery and sign-in page | Passed: live endpoints return 200 |
 | Claude connection | Pending |
 | ChatGPT connection | Deferred |

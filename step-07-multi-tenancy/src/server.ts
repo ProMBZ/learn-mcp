@@ -165,7 +165,8 @@ export function createServer():McpServer{
     'SELECT o.id,o.name,o.slug,m.role FROM organization o JOIN member m ON m."organizationId"=o.id WHERE m."userId"=?1 ORDER BY o.name'
    ).bind(user.userId).all<{id:string;name:string;slug:string;role:string}>();
    const companies=result.results??[];
-   return {content:[{type:"text",text:"You belong to "+companies.length+" GearStock company/companies. Reconnect to work in a different company."}],structuredContent:{companies}};
+   const readable=companies.map(company=>`${company.name} (${company.id}) — ${company.role}`).join("; ");
+   return {content:[{type:"text",text:"You belong to "+companies.length+" GearStock company/companies: "+readable+". Reconnect to work in a different company."}],structuredContent:{companies}};
   }catch(error){
    return failure("Could not list your companies: "+(error instanceof Error?error.message:"D1 error"),{companies:[]});
   }
@@ -182,7 +183,7 @@ export function createServer():McpServer{
   const key=tenantKey(user,"settings");
   try{
    const cached=await env.SETTINGS.get<{currency:string;fiscalYearStart:number;salesThreshold:number}>(key,"json");
-   if(cached)return {content:[{type:"text",text:"Loaded company settings from the tenant-scoped cache."}],structuredContent:{settings:cached}};
+   if(cached)return {content:[{type:"text",text:`Loaded company settings from the tenant-scoped cache: currency=${cached.currency}, fiscalYearStart=${cached.fiscalYearStart}, salesThreshold=${cached.salesThreshold}.`}],structuredContent:{settings:cached}};
    const settings=await withTenantDatabase(user,async(client)=>{
     await client.query("INSERT INTO tenant_settings(org_id) VALUES($1) ON CONFLICT(org_id) DO NOTHING",[user.orgId]);
     const result=await client.query("SELECT currency,fiscal_year_start,sales_threshold FROM tenant_settings WHERE org_id=$1",[user.orgId]);
@@ -191,7 +192,7 @@ export function createServer():McpServer{
     return {currency:String(row.currency).trim(),fiscalYearStart:Number(row.fiscal_year_start),salesThreshold:Number(row.sales_threshold)};
    });
    await env.SETTINGS.put(key,JSON.stringify(settings),{expirationTtl:60});
-   return {content:[{type:"text",text:"Loaded your company's current settings."}],structuredContent:{settings}};
+   return {content:[{type:"text",text:`Loaded your company's current settings: currency=${settings.currency}, fiscalYearStart=${settings.fiscalYearStart}, salesThreshold=${settings.salesThreshold}.`}],structuredContent:{settings}};
   }catch(error){
    return failure("Could not read company settings: "+(error instanceof Error?error.message:"database error"),{settings:{currency:"USD",fiscalYearStart:1,salesThreshold:0}});
   }
