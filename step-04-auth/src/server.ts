@@ -28,7 +28,9 @@ export function createServer(): McpServer {
   }, async ({ cursor, limit }) => {
     try {
       const result = await listNotes(currentUser(), cursor, limit ?? 20);
-      return { content: [{ type: "text", text: "Found " + result.notes.length + " note(s) belonging to your account." }], structuredContent: result };
+      const summary = result.notes.map((note) => `${note.title} (${note.id})${note.tag ? ` [${note.tag}]` : ""}`).join("; ");
+      const consistency = result.notes.length === 0 ? " KV list results may lag briefly after a write; use get_note with the returned ID for immediate verification." : "";
+      return { content: [{ type: "text", text: "Found " + result.notes.length + " note(s) belonging to your account." + (summary ? " " + summary + "." : "") + consistency }], structuredContent: result };
     } catch (error) {
       return failure("Could not list your notes: " + (error instanceof Error ? error.message : "unknown error"), { notes: [], nextCursor: null });
     }
@@ -63,7 +65,7 @@ export function createServer(): McpServer {
   }, async ({ title, body, tag }) => {
     try {
       const note = await createNote(currentUser(), { title, body, tag });
-      return { content: [{ type: "text", text: "Saved your note " + note.id + ": " + note.title }], structuredContent: { note } };
+      return { content: [{ type: "text", text: `Saved your private note "${note.title}" with ID ${note.id}${note.tag ? ` and tag ${note.tag}` : ""}. You can retrieve it immediately with get_note.` }], structuredContent: { note } };
     } catch (error) {
       return failure("Could not save your note: " + (error instanceof Error ? error.message : "unknown error"), { note: null });
     }
