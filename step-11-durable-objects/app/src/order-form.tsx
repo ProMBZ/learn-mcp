@@ -18,7 +18,7 @@ function OrderForm(){
   setBusy(true);setMessage("Submitting order…");
   try{await app.callServerTool({name:"create_order",arguments:{customerId:customerId.trim(),items:[{productId:productId.trim(),quantity}]}});}
   catch(error){setBusy(false);setMessage(error instanceof Error?error.message:"Could not create order.");}}
- return <main><h1>New sales order</h1><p>The server verifies the customer and product belong to your selected company and snapshots the catalogue price.</p>
+ return <main className="form-card"><h1>New sales order</h1><p>The server verifies the customer and product belong to your selected company and snapshots the catalogue price.</p>
   <form className="form-grid" onSubmit={submit}>
    <label className="field full">Customer ID<input required maxLength={80} value={customerId} onChange={event=>setCustomerId(event.target.value)}/></label>
    <label className="field">Product ID<input required maxLength={80} value={productId} onChange={event=>setProductId(event.target.value)}/></label>

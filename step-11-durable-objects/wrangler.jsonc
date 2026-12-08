@@ -4,22 +4,26 @@
   "main":"src/index.ts",
   "compatibility_date":"2026-12-04",
   "workers_dev":true,
+  "assets":{
+    "directory":"./public",
+    "binding":"ASSETS"
+  },
   "vars":{
-    "AUTH_BASE_URL":"http://localhost:8787",
-    "MCP_RESOURCE":"https://REPLACE_WITH_STEP_11_WORKER_HOST/mcp",
-    "PUBLIC_BASE_URL":"https://REPLACE_WITH_STEP_11_WORKER_HOST",
+    "AUTH_BASE_URL":"https://learn-mcp-step-11.muhammad-dev.workers.dev",
+    "MCP_RESOURCE":"https://learn-mcp-step-11.muhammad-dev.workers.dev/mcp",
+    "PUBLIC_BASE_URL":"https://learn-mcp-step-11.muhammad-dev.workers.dev",
     "EMBEDDING_MODE":"workers-ai"
   },
   "d1_databases":[{
     "binding":"AUTH_DB",
-    "database_name":"gearstock-auth-step-04",
-    "database_id":"REPLACE_WITH_D1_DATABASE_ID",
+    "database_name":"gearstock-auth-step-11",
+    "database_id":"4f488db3-1edd-43ff-99a8-c37d92fc01fd",
     "migrations_dir":"migrations"
   }],
-  "kv_namespaces":[{"binding":"SETTINGS","id":"REPLACE_WITH_STEP_11_SETTINGS_KV_ID"}],
+  "kv_namespaces":[{"binding":"SETTINGS","id":"524b8d875d094dc397519f134cfcc30b"}],
   "hyperdrive":[
-    {"binding":"HYPERDRIVE_SHARED","id":"REPLACE_WITH_SHARED_HYPERDRIVE_ID"},
-    {"binding":"HYPERDRIVE_ENTERPRISE","id":"REPLACE_WITH_ENTERPRISE_HYPERDRIVE_ID"}
+    {"binding":"HYPERDRIVE_SHARED","id":"0b21599eb24d42db801aaee1a7b3fc1e"},
+    {"binding":"HYPERDRIVE_ENTERPRISE","id":"28730a300c05407f9f64ae578a5c9474"}
   ],
   "ai":{"binding":"AI"},
   "durable_objects":{"bindings":[{"name":"USER_STATE","class_name":"UserState"}]},
