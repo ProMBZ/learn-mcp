@@ -32,9 +32,26 @@ Live MCP URL: https://learn-mcp-step-15.muhammad-dev.workers.dev/mcp
 
 ## Client evidence
 
-- Claude and ChatGPT live MCP verification: pending.
-- Add `claude.png` and `chatgpt.png` after testing.
-- Step 15 requires a project defence video of up to five minutes. Record one end-to-end event flow, one tenant-isolation decision, and one meaningful change you made; add the link here after recording.
+- Claude and ChatGPT live MCP verification: passed.
+- Final fallback lifecycle: 9/9 checks passed.
+- One order was created with `cust-001` and `prod-002`; the returned `order.created` event matched the new order ID exactly.
+- Fallback `list_recent_events` returned two company-scoped events, including the newly created event.
+- Native Events polling and webhook delivery were not exposed by the tested clients; the fallback path was verified instead.
+- Screenshots: `claude.png` and `chatgpt.png`.
+- Defence video: https://drive.google.com/file/d/1-oo-yo09SpvOCKTwI3lDSZ5ibAEr4RVL/view?usp=sharing
+- The video demonstrates the event lifecycle, tenant-scoped handling, and the implemented event/outbox change.
+
+## Final verification
+
+- Authenticated company context: passed.
+- Customer and product IDs: passed.
+- Order creation: passed.
+- Event generation: passed.
+- Fallback event retrieval: passed.
+- Order/event ID correlation: passed.
+- No manually supplied company ID: passed.
+- No execution errors: passed.
+- Cross-company isolation, native polling, webhook delivery, and transactional atomicity remain independent follow-up tests.
 
 ## Reflection
 
