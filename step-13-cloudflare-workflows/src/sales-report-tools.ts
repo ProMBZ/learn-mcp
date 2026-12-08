@@ -110,7 +110,7 @@ export function registerSalesReportTools(server: McpServer): void {
                 periodStart +
                 " through " +
                 periodEnd +
-                " (end date exclusive). Check progress with get_report_status.",
+                " (both dates inclusive). Check progress with get_report_status.",
             },
           ],
           structuredContent: { runId, status: "queued" as const },
@@ -216,7 +216,7 @@ export function registerSalesReportTools(server: McpServer): void {
                 data.stage +
                 (workflowStatus ? " (Workflow " + workflowStatus + ")" : "") +
                 (data.error ? ". " + data.error : "") +
-                (report ? ". The published report is ready." : ""),
+                report ? ". The published report is ready. Summary: " + JSON.stringify(report) : "",
             },
           ],
           structuredContent: data,

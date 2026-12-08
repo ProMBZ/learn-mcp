@@ -8,6 +8,7 @@ import { withTenantDatabase } from "./db";
 import {
   addSalesReportRow,
   createSalesReportAccumulator,
+  exclusiveReportEndDate,
   finalizeSalesReport,
   type SalesReportRow,
 } from "./sales-report-aggregate";
@@ -107,6 +108,7 @@ async function readReportSummary(
     params.periodEnd,
     currency,
   );
+  const queryEnd = exclusiveReportEndDate(params.periodEnd);
 
   let cursor: { orderDate: string; orderId: string; lineNo: number } | null = null;
   for (;;) {
@@ -124,7 +126,7 @@ async function readReportSummary(
         [
           context.orgId,
           params.periodStart,
-          params.periodEnd,
+          queryEnd,
           cursor?.orderDate ?? null,
           cursor?.orderId ?? null,
           cursor?.lineNo ?? null,

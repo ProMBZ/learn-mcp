@@ -42,6 +42,13 @@ export interface SalesReportAccumulator {
   customers: Map<string, CustomerTotals>;
 }
 
+/** Convert the user-facing inclusive end date to PostgreSQL's exclusive bound. */
+export function exclusiveReportEndDate(periodEnd: string): string {
+  const end = new Date(periodEnd + "T00:00:00.000Z");
+  end.setUTCDate(end.getUTCDate() + 1);
+  return end.toISOString().slice(0, 10);
+}
+
 export function validateSalesReportPeriod(
   periodStart: string,
   periodEnd: string,

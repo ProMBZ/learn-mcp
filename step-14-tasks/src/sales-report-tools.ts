@@ -129,7 +129,7 @@ export function registerSalesReportTools(server: McpServer): void {
                 periodStart +
                 " through " +
                 periodEnd +
-                " (end date exclusive)." +
+                " (both dates inclusive)." +
                 (requiresLongReportConfirmation(periodStart, periodEnd)
                   ? " This period exceeds one year and requires confirmation before report generation."
                   : "") +
@@ -241,7 +241,7 @@ export function registerSalesReportTools(server: McpServer): void {
                 data.stage +
                 (workflowStatus ? " (Workflow " + workflowStatus + ")" : "") +
                 (data.error ? ". " + data.error : "") +
-                (report ? ". The published report is ready." : ""),
+                report ? ". The published report is ready. Summary: " + JSON.stringify(report) : "",
             },
           ],
           structuredContent: data,
