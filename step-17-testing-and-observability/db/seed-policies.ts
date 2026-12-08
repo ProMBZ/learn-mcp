@@ -29,6 +29,8 @@ const documents=[
   "Special-order items require a 50 percent deposit from the customer before procurement may place the supplier order."
  ]}
 ];
+const targetOrgId=process.argv[2]??"demo-org";
+const targetDocuments=documents.filter(document=>document.orgId==="demo-org").map(document=>({...document,orgId:targetOrgId}));
 
 const productDescriptions=[
  ["prod-001","Ceramic brake pads","Low-dust ceramic front disc brake pads for routine passenger-car brake service. Designed to reduce brake dust and noise."],
@@ -52,7 +54,7 @@ async function embedBatch(texts:string[]):Promise<number[][]>{
 function literal(vector:number[]):string{return "["+vector.map(value=>Number(value.toFixed(8))).join(",")+"]";}
 
 async function main():Promise<void>{
- const entries=documents.flatMap(document=>document.passages.map((text,passageNo)=>({document,text,passageNo:passageNo+1})));
+ const entries=targetDocuments.flatMap(document=>document.passages.map((text,passageNo)=>({document,text,passageNo:passageNo+1})));
  const productTexts=productDescriptions.map(row=>row[2]);
  const vectors=await embedBatch([...entries.map(entry=>entry.text),...productTexts]);
  const client=new Client({connectionString,application_name:"gearstock-step-08-vector-seed"});
@@ -74,7 +76,7 @@ async function main():Promise<void>{
   for(let i=0;i<productDescriptions.length;i+=1){
    const [productId,name,description]=productDescriptions[i];
    await client.query("UPDATE products SET product_name=$3,description=$4,description_embedding=$5::vector WHERE org_id=$1 AND product_id=$2",
-    ["demo-org",productId,name,description,literal(vectors[offset+i])]);
+     [targetOrgId,productId,name,description,literal(vectors[offset+i])]);
   }
   await client.query("COMMIT");
   console.log("Seeded "+entries.length+" passages across two demo tenants and embedded "+productDescriptions.length+" catalogue products.");

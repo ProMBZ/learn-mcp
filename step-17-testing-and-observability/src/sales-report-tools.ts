@@ -197,15 +197,8 @@ export function registerSalesReportTools(server: McpServer): void {
             | undefined;
         });
         if (!record) {
-          return failure("That report run was not found among reports you started in this company.", {
-            runId,
-            status: "not_found",
-            stage: "not_found",
-            workflowStatus: null,
-            error: null,
-            reportId: null,
-            report: null,
-          });
+          const response={runId,status:"not_found",stage:"not_found",workflowStatus:null,error:null,reportId:null,report:null};
+          return {content:[{type:"text",text:"That report run was not found among reports you started in this company.\n"+JSON.stringify(response,null,2)}],structuredContent:response};
         }
 
         let workflowStatus: string | null = null;

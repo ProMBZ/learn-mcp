@@ -121,13 +121,11 @@ installTaskHandlers(server);
    const hasMore=result.length>pageSize;
    const rows=result.slice(0,pageSize);
    const last=rows[rows.length-1];
-   return {
-    content:[{type:"text",text:"Returned "+rows.length+" order(s) for your company."}],
-    structuredContent:{
-     orders:rows.map(row=>({orderId:row.order_id,orderDate:String(row.order_date).slice(0,10),status:row.status,customerName:markUntrustedBusinessText(row.customer_name),total:Number(row.total)})),
-     nextCursor:hasMore&&last?encodeCursor({orderDate:String(last.order_date).slice(0,10),orderId:last.order_id}):null
-    }
+   const response={
+    orders:rows.map(row=>({orderId:row.order_id,orderDate:String(row.order_date).slice(0,10),status:row.status,customerName:markUntrustedBusinessText(row.customer_name),total:Number(row.total)})),
+    nextCursor:hasMore&&last?encodeCursor({orderDate:String(last.order_date).slice(0,10),orderId:last.order_id}):null
    };
+   return {content:[{type:"text",text:"Returned "+rows.length+" order(s) for your company.\n"+JSON.stringify(response,null,2)}],structuredContent:response};
   }catch(error){
    return failure("Could not list orders: "+(error instanceof Error?error.message:"database error"),{orders:[],nextCursor:null});
   }
@@ -155,7 +153,9 @@ installTaskHandlers(server);
     const q=await client.query(sql[groupBy],[user.orgId,from,to,limit??20]);
     return q.rows as Array<Record<string,unknown>>;
    });
-   return {content:[{type:"text",text:"Prepared sales summary by "+groupBy+"."}],structuredContent:{groupBy,rows}};
+   const normalizedRows=rows.map(row=>groupBy==="month"?{...row,period:String(row.period).slice(0,7)}:row);
+   const response={groupBy,rows:normalizedRows};
+   return {content:[{type:"text",text:"Prepared sales summary by "+groupBy+".\n"+JSON.stringify(response,null,2)}],structuredContent:response};
   }catch(error){
    return failure("Could not summarize sales: "+(error instanceof Error?error.message:"database error"),{groupBy,rows:[]});
   }
@@ -247,7 +247,8 @@ installTaskHandlers(server);
     'SELECT o.id,o.name,o.slug,m.role FROM organization o JOIN member m ON m."organizationId"=o.id WHERE m."userId"=?1 ORDER BY o.name'
    ).bind(user.userId).all<{id:string;name:string;slug:string;role:string}>();
    const companies=result.results??[];
-   return {content:[{type:"text",text:"You belong to "+companies.length+" GearStock company/companies. Reconnect to work in a different company."}],structuredContent:{companies}};
+   const response={companies:companies.map(company=>({...company,name:markUntrustedBusinessText(company.name)}))};
+   return {content:[{type:"text",text:"You belong to "+companies.length+" GearStock company/companies.\n"+JSON.stringify(response,null,2)}],structuredContent:response};
   }catch(error){
    return failure("Could not list your companies: "+(error instanceof Error?error.message:"D1 error"),{companies:[]});
   }
@@ -264,7 +265,7 @@ installTaskHandlers(server);
   const key=tenantKey(user,"settings");
   try{
    const cached=await env.SETTINGS.get<{currency:string;fiscalYearStart:number;salesThreshold:number}>(key,"json");
-   if(cached)return {content:[{type:"text",text:"Loaded company settings from the tenant-scoped cache."}],structuredContent:{settings:cached}};
+   if(cached)return {content:[{type:"text",text:"Loaded company settings from the tenant-scoped cache.\n"+JSON.stringify({settings:cached},null,2)}],structuredContent:{settings:cached}};
    const settings=await withTenantDatabase(user,async(client)=>{
     await client.query("INSERT INTO tenant_settings(org_id) VALUES($1) ON CONFLICT(org_id) DO NOTHING",[user.orgId]);
     const result=await client.query("SELECT currency,fiscal_year_start,sales_threshold FROM tenant_settings WHERE org_id=$1",[user.orgId]);
@@ -273,7 +274,7 @@ installTaskHandlers(server);
     return {currency:String(row.currency).trim(),fiscalYearStart:Number(row.fiscal_year_start),salesThreshold:Number(row.sales_threshold)};
    });
    await env.SETTINGS.put(key,JSON.stringify(settings),{expirationTtl:60});
-   return {content:[{type:"text",text:"Loaded your company's current settings."}],structuredContent:{settings}};
+   return {content:[{type:"text",text:"Loaded your company's current settings.\n"+JSON.stringify({settings},null,2)}],structuredContent:{settings}};
   }catch(error){
    return failure("Could not read company settings: "+(error instanceof Error?error.message:"database error"),{settings:{currency:"USD",fiscalYearStart:1,salesThreshold:0}});
   }
@@ -390,17 +391,28 @@ installTaskHandlers(server);
     );
     return result.rows as Array<{document_id:string;title:string;passage_no:number;content:string;similarity:number}>;
    });
-   const citations=rows.filter(row=>Number(row.similarity)>=threshold).map(row=>({
+   const normalizedQuestion=question.toLowerCase();
+   const topicPattern=normalizedQuestion.includes("discount")
+    ? /discount|markdown|promotion|price reduction|sale price/
+    : normalizedQuestion.includes("return")
+      ? /return|receipt|invoice|packaging|tamper|installed/
+      : normalizedQuestion.includes("warranty")
+        ? /warranty|manufacturer|claim|invoice|photograph|coverage/
+        : normalizedQuestion.includes("supplier")||normalizedQuestion.includes("payment")||normalizedQuestion.includes("credit")||normalizedQuestion.includes("purchas")
+          ? /supplier|invoice|payment|net 15|deposit|purchase|approval|quote/
+          : null;
+   const citations=rows.filter(row=>Number(row.similarity)>=threshold&&(!topicPattern||topicPattern.test((row.title+" "+row.content).toLowerCase()))).map(row=>({
     documentId:row.document_id,title:markUntrustedBusinessText(row.title),passageNumber:Number(row.passage_no),
     uri:"policy://"+row.document_id+"#passage-"+row.passage_no,
     similarity:Number(row.similarity),text:markUntrustedBusinessText(row.content)
    }));
    const abstained=citations.length===0;
+   const response={abstained,threshold,citations};
    return {
     content:[{type:"text",text:abstained
-     ?"No policy passage met the relevance threshold. I cannot verify a rule for this question."
-     :"Found "+citations.length+" relevant policy passage(s). Use the supplied document and passage citations."}],
-    structuredContent:{abstained,threshold,citations}
+     ?"No policy passage met the relevance threshold. I cannot verify a rule for this question.\n"+JSON.stringify(response,null,2)
+     :"Found "+citations.length+" relevant policy passage(s).\n"+JSON.stringify(response,null,2)}],
+    structuredContent:response
    };
   }catch(error){
    return failure("Policy retrieval failed: "+(error instanceof Error?error.message:"retrieval error"),{abstained:true,threshold,citations:[]});
@@ -426,9 +438,14 @@ installTaskHandlers(server);
     );
     return result.rows as Array<{product_id:string;product_name:string;description:string;catalog_price:string;similarity:number}>;
    });
+   const threshold=0.55;
+   const matches=products.filter(product=>Number(product.similarity)>=threshold).map(p=>({productId:p.product_id,name:markUntrustedBusinessText(p.product_name),description:markUntrustedBusinessText(p.description),catalogPrice:Number(p.catalog_price),similarity:Number(p.similarity)}));
+   const response={products:matches};
    return {
-    content:[{type:"text",text:"Found "+products.length+" semantically matched catalogue product(s)."}],
-    structuredContent:{products:products.map(p=>({productId:p.product_id,name:markUntrustedBusinessText(p.product_name),description:markUntrustedBusinessText(p.description),catalogPrice:Number(p.catalog_price),similarity:Number(p.similarity)}))}
+    content:[{type:"text",text:matches.length===0
+     ?"No catalogue product met the relevance threshold of "+threshold+".\n"+JSON.stringify(response,null,2)
+     :"Found "+matches.length+" relevant catalogue product(s).\n"+JSON.stringify(response,null,2)}],
+    structuredContent:response
    };
   }catch(error){
    return failure("Product search failed: "+(error instanceof Error?error.message:"retrieval error"),{products:[]});
@@ -543,7 +560,8 @@ installTaskHandlers(server);
     timestamp:new Date(row.occurred_at).toISOString(),
     data:typeof row.payload==="object"&&row.payload!==null?markEventTextFields(row.payload as Record<string,unknown>):{}
    }));
-   return {content:[{type:"text",text:"Returned "+events.length+" recent business event(s) for the selected company."}],structuredContent:{events}};
+   const response={events};
+   return {content:[{type:"text",text:"Returned "+events.length+" recent business event(s) for the selected company.\n"+JSON.stringify(response,null,2)}],structuredContent:response};
   }catch(error){
    return failure("Could not list recent events: "+(error instanceof Error?error.message:"database error"),{events:[]});
   }

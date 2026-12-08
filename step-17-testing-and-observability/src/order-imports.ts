@@ -227,17 +227,8 @@ export function registerOrderImportTools(server: McpServer): void {
         });
 
         if (!result) {
-          return failure("That import was not found among the imports you started in your selected company.", {
-            importId,
-            status: "not_found",
-            totalRows: 0,
-            processedRows: 0,
-            importedRows: 0,
-            failedRows: 0,
-            finished: true,
-            failureReason: null,
-            failures: [],
-          });
+          const response={importId,status:"not_found",totalRows:0,processedRows:0,importedRows:0,failedRows:0,finished:true,failureReason:null,failures:[]};
+          return {content:[{type:"text",text:"That import was not found among the imports you started in your selected company.\n"+JSON.stringify(response,null,2)}],structuredContent:response};
         }
 
         const row = result.summary;
