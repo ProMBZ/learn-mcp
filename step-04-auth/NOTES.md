@@ -63,6 +63,7 @@ The authorization experience uses the supplied GearStock team/package logo, a re
 - JWKS: `https://learn-mcp-step-04.ai-coders.workers.dev/api/auth/jwks`
 - Screenshots: `claude.png` and `chatgpt.png` capture successful authenticated verification.
 - Evidence: both clients retrieved server-issued identity and company context without prompt-supplied user/company IDs. Claude confirmed the note list after KV propagation; ChatGPT confirmed creation, retrieval and company-member access.
+- Project defence video: [Step 04 defence recording](https://drive.google.com/file/d/1qtecsJQWafiSk3sVR_YNT1s4pYs5CQQJ/view?usp=sharing)
 
 ## Cloudflare free-plan note
 
