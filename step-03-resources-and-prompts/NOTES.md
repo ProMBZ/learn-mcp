@@ -74,14 +74,10 @@ The implementation was installed, checked locally, deployed to Cloudflare and ve
 | Claude connection | Passed for tools; prompt/resource verified in Inspector |
 | ChatGPT connection | Passed for tools; prompt/resource limitation recorded |
 
-## Cloudflare free-plan note
-
-Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
-
 ## Reflection
 
 Complete in your own words after running and reviewing the implementation:
 
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- What I learned: MCP resources and prompts complement tools by providing reusable context and repeatable workflows.
+- What was hard and how I got past it: Client support differed, so I verified prompts and resources directly and documented the fallback honestly.
+- What I will learn next on my own: Which MCP clients expose each primitive and how to design portable fallbacks.

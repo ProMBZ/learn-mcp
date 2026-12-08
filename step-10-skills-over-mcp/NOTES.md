@@ -67,10 +67,6 @@ Implementation is built, typechecked and deployed. The live OAuth/MCP endpoint c
 
 The Worker is deployed as `learn-mcp-step-10` at the URL above. It uses its own D1, KV and Hyperdrive bindings. Hyperdrive query caching is disabled on the existing config `03363c6e2cb24a8681e25b3678a4425a`; no new Hyperdrive was created. The local Skills test requires a local Postgres connection string for Cloudflare's test emulator and was not falsely marked as passed.
 
-## Cloudflare free-plan note
-
-Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
-
 ## Reflection
 
 Complete after comparing the same skill names under two different company connections:

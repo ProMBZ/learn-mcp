@@ -56,11 +56,7 @@ Implementation is built, typechecked, deployed and manually verified in the conn
 
 ## Deployment note
 
-The Worker is deployed as `learn-mcp-step-09` at the URL above. It uses its own D1, KV and Hyperdrive bindings. Hyperdrive query caching is disabled on the existing config `28784f80c1964d52a07685c98bcbe517`; no new Hyperdrive was created. The Cloudflare free-plan note from earlier steps still applies to older URLs.
-
-## Cloudflare free-plan note
-
-Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+The Worker is deployed as `learn-mcp-step-09` at the URL above. It uses its own D1, KV and Hyperdrive bindings. Hyperdrive query caching is disabled on the existing config `28784f80c1964d52a07685c98bcbe517`; no new Hyperdrive was created.
 
 ## Reflection
 

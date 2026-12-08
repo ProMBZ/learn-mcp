@@ -68,11 +68,7 @@ Implementation is committed, typechecked, deployed and manually demonstrated in 
 
 ## Deployment note
 
-The Worker is deployed as `learn-mcp-step-08` at the URL above. Both shared and enterprise bindings currently reference the existing Hyperdrive configuration `0c425e52961b40ffb3489fad3fde49ae`; no new Hyperdrive was created. The Cloudflare free-plan limit may make older step URLs unavailable after replacing Workers, so the live URL recorded here is authoritative.
-
-## Cloudflare free-plan note
-
-Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
+The Worker is deployed as `learn-mcp-step-08` at the URL above. Both shared and enterprise bindings currently reference the existing Hyperdrive configuration `0c425e52961b40ffb3489fad3fde49ae`; no new Hyperdrive was created.
 
 ## Reflection
 

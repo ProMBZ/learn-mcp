@@ -71,16 +71,10 @@ Evidence screenshots:
 - [Claude verification](./claude.png)
 - [ChatGPT verification](./chatgpt.png)
 
-## Cloudflare free-plan note
-
-Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
-
-The older verification URL could not be relied on after Workers were replaced under the free-plan limit. Use the live URL at the top of this file for grading and screenshots.
-
 ## Reflection
 
 Complete in your own words after the RLS tests and client checks:
 
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- What I learned: Hyperdrive, transactions and forced RLS keep production database access pooled and tenant-scoped.
+- What was hard and how I got past it: Initial schema and transport issues were isolated with targeted checks before the successful 4/4 client run.
+- What I will learn next on my own: How to run a complete restricted-role matrix against isolated Neon branches.

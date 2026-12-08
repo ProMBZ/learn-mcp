@@ -68,16 +68,10 @@ Evidence screenshots:
 - [Claude verification](./claude.png)
 - [ChatGPT verification](./chatgpt.png)
 
-## Cloudflare free-plan note
-
-Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
-
-The current Step 07 URL is authoritative. Older verification URLs may not work after Workers were replaced under the free-plan limit.
-
 ## Reflection
 
 Complete after exercising both tenant tiers and the invite flow:
 
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- What I learned: Tenant context should be resolved once from verified OAuth and reused for database, settings and membership operations.
+- What was hard and how I got past it: I verified the shared-tier company flow and recorded the remaining dedicated-tier and cross-tenant work instead of overstating it.
+- What I will learn next on my own: How to complete dedicated Neon routing and prove isolation with negative tests.

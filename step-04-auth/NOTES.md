@@ -65,10 +65,6 @@ The authorization experience uses the supplied GearStock team/package logo, a re
 - Evidence: both clients retrieved server-issued identity and company context without prompt-supplied user/company IDs. Claude confirmed the note list after KV propagation; ChatGPT confirmed creation, retrieval and company-member access.
 - Project defence video: [Step 04 defence recording](https://drive.google.com/file/d/1qtecsJQWafiSk3sVR_YNT1s4pYs5CQQJ/view?usp=sharing)
 
-## Cloudflare free-plan note
-
-Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
-
 ## Enterprise-Managed Authorization
 
 SSO is a person signing in through a company's OIDC or SAML provider. Enterprise-Managed Authorization is different: a company IdP authorizes an MCP client for its workforce using an ID-JAG. This Worker does not claim to accept ID-JAGs. A future implementation must validate signature, issuer, audience, expiry and client binding, map the subject and verified email to a known user/company, then issue a GearStock resource-bound token. Build this only once Better Auth supports the extension.
@@ -77,6 +73,6 @@ SSO is a person signing in through a company's OIDC or SAML provider. Enterprise
 
 Complete in your own words after all checks pass:
 
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- What I learned: OAuth can bind a request to a verified user, company and role instead of trusting IDs supplied by the model.
+- What was hard and how I got past it: The authorization flow needed careful discovery and consent handling, so I tested sign-in, company selection and both clients end to end.
+- What I will learn next on my own: How to review token claims and revocation behavior more deeply.

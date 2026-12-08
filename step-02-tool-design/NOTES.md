@@ -73,14 +73,10 @@ The implementation was installed, checked locally, deployed to Cloudflare and ve
 | Claude connection | Passed |
 | ChatGPT connection | Passed |
 
-## Cloudflare free-plan note
-
-Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
-
 ## Reflection
 
 Complete in your own words after running and reviewing the implementation:
 
-- What I learned:
-- What was hard and how I got past it:
-- What I will learn next on my own:
+- What I learned: Good MCP tools need narrow inputs, useful descriptions, structured outputs and honest errors.
+- What was hard and how I got past it: I compared the same tools in Claude and ChatGPT and adjusted the evidence to show both clients working.
+- What I will learn next on my own: How to design tools that remain small and reliable as the server grows.
