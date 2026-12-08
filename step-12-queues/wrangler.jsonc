@@ -1,37 +1,42 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "learn-mcp-step-12",
+  "account_id": "63359599463c0199c053fe909b106336",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-04",
   "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
   "vars": {
-    "AUTH_BASE_URL": "http://localhost:8787",
-    "MCP_RESOURCE": "https://REPLACE_WITH_STEP_12_WORKER_HOST/mcp",
-    "PUBLIC_BASE_URL": "https://REPLACE_WITH_STEP_12_WORKER_HOST",
+    "AUTH_BASE_URL": "https://learn-mcp-step-12.muhammad-dev.workers.dev",
+    "MCP_RESOURCE": "https://learn-mcp-step-12.muhammad-dev.workers.dev/mcp",
+    "PUBLIC_BASE_URL": "https://learn-mcp-step-12.muhammad-dev.workers.dev",
     "EMBEDDING_MODE": "workers-ai"
   },
   "d1_databases": [
     {
       "binding": "AUTH_DB",
       "database_name": "gearstock-auth-step-12",
-      "database_id": "REPLACE_WITH_STEP_12_D1_DATABASE_ID",
+    "database_id": "50a1adeb-7f6e-4d19-b6ef-ac13d7318ea0",
       "migrations_dir": "migrations"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "SETTINGS",
-      "id": "REPLACE_WITH_STEP_12_SETTINGS_KV_ID"
+      "id": "18fbffe0f1e4400880e3d43b3cdf2c64"
     }
   ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE_SHARED",
-      "id": "REPLACE_WITH_STEP_12_SHARED_HYPERDRIVE_ID"
+      "id": "b95a1a5b7813445eb47a2edbb67281f3"
     },
     {
       "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "REPLACE_WITH_STEP_12_ENTERPRISE_HYPERDRIVE_ID"
+      "id": "79193a2676454b3a9203ef46a1d31157"
     }
   ],
   "ai": {
