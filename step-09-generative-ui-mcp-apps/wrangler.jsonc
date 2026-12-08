@@ -23,7 +23,7 @@
   "kv_namespaces":[{"binding":"SETTINGS","id":"854751e34145410aa4991de67a032719"}],
   "hyperdrive":[
     {"binding":"HYPERDRIVE_SHARED","id":"28784f80c1964d52a07685c98bcbe517"},
-    {"binding":"HYPERDRIVE_ENTERPRISE","id":"28784f80c1964d52a07685c98bcbe517"}
+    {"binding":"HYPERDRIVE_ENTERPRISE","id":"efd09226378f4ae2a517ce952374fc59"}
   ],
   "ai":{"binding":"AI"}
 }
