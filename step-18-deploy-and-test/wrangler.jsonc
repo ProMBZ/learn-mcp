@@ -4,34 +4,38 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-05",
   "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
   "vars": {
-    "AUTH_BASE_URL": "https://learn-mcp-step-18.workers.dev",
-    "MCP_RESOURCE": "https://learn-mcp-step-18.workers.dev/mcp",
-    "PUBLIC_BASE_URL": "https://learn-mcp-step-18.workers.dev",
+    "AUTH_BASE_URL": "https://learn-mcp-step-18.muhammad-developer.workers.dev",
+    "MCP_RESOURCE": "https://learn-mcp-step-18.muhammad-developer.workers.dev/mcp",
+    "PUBLIC_BASE_URL": "https://learn-mcp-step-18.muhammad-developer.workers.dev",
     "EMBEDDING_MODE": "workers-ai"
   },
   "d1_databases": [
     {
       "binding": "AUTH_DB",
       "database_name": "gearstock-auth-step-18",
-      "database_id": "REPLACE_WITH_STEP_18_DEV_D1_DATABASE_ID",
+      "database_id": "fcb91dfc-2978-4063-b1d6-043497cfb277",
       "migrations_dir": "migrations"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "SETTINGS",
-      "id": "REPLACE_WITH_STEP_18_DEV_SETTINGS_KV_ID"
+      "id": "ac88705e0ae74b1d82e339ad615e9723"
     }
   ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE_SHARED",
-      "id": "REPLACE_WITH_STEP_18_DEV_SHARED_HYPERDRIVE_ID"
+      "id": "ab321170788e4852af3fe06ccbcd27f6"
     },
     {
       "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "REPLACE_WITH_STEP_18_DEV_ENTERPRISE_HYPERDRIVE_ID"
+      "id": "5910967edc674568a8a2400923dd54cc"
     }
   ],
   "ai": {
@@ -132,33 +136,33 @@
     "staging": {
       "workers_dev": true,
       "vars": {
-        "AUTH_BASE_URL": "https://learn-mcp-step-18-staging.workers.dev",
-        "MCP_RESOURCE": "https://learn-mcp-step-18-staging.workers.dev/mcp",
-        "PUBLIC_BASE_URL": "https://learn-mcp-step-18-staging.workers.dev",
+        "AUTH_BASE_URL": "https://learn-mcp-step-18-staging.muhammad-developer.workers.dev",
+        "MCP_RESOURCE": "https://learn-mcp-step-18-staging.muhammad-developer.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://learn-mcp-step-18-staging.muhammad-developer.workers.dev",
         "EMBEDDING_MODE": "workers-ai"
       },
       "d1_databases": [
         {
           "binding": "AUTH_DB",
           "database_name": "gearstock-auth-step-18-staging",
-          "database_id": "REPLACE_WITH_STEP_18_STAGING_D1_DATABASE_ID",
+          "database_id": "13a3394e-f007-4c53-b0f5-fdfe566fa049",
           "migrations_dir": "migrations"
         }
       ],
       "kv_namespaces": [
         {
           "binding": "SETTINGS",
-          "id": "REPLACE_WITH_STEP_18_STAGING_SETTINGS_KV_ID"
+          "id": "f7dc2b2edbb049d8a9515c491d77f3b8"
         }
       ],
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE_SHARED",
-          "id": "REPLACE_WITH_STEP_18_STAGING_SHARED_HYPERDRIVE_ID"
+          "id": "0160df5eaa0f4cdfb0ce15c40ccc6466"
         },
         {
           "binding": "HYPERDRIVE_ENTERPRISE",
-          "id": "REPLACE_WITH_STEP_18_STAGING_ENTERPRISE_HYPERDRIVE_ID"
+          "id": "3f910c96f3f645d3a41c497c74e7de3d"
         }
       ],
       "ai": {
@@ -259,33 +263,33 @@
     "production": {
       "workers_dev": true,
       "vars": {
-        "AUTH_BASE_URL": "https://learn-mcp-step-18-production.workers.dev",
-        "MCP_RESOURCE": "https://learn-mcp-step-18-production.workers.dev/mcp",
-        "PUBLIC_BASE_URL": "https://learn-mcp-step-18-production.workers.dev",
+        "AUTH_BASE_URL": "https://learn-mcp-step-18-production.muhammad-developer.workers.dev",
+        "MCP_RESOURCE": "https://learn-mcp-step-18-production.muhammad-developer.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://learn-mcp-step-18-production.muhammad-developer.workers.dev",
         "EMBEDDING_MODE": "workers-ai"
       },
       "d1_databases": [
         {
           "binding": "AUTH_DB",
           "database_name": "gearstock-auth-step-18-production",
-          "database_id": "REPLACE_WITH_STEP_18_PRODUCTION_D1_DATABASE_ID",
+          "database_id": "125df934-7cc4-4cdf-bfe5-abb0d1f5deb3",
           "migrations_dir": "migrations"
         }
       ],
       "kv_namespaces": [
         {
           "binding": "SETTINGS",
-          "id": "REPLACE_WITH_STEP_18_PRODUCTION_SETTINGS_KV_ID"
+          "id": "b6eaa139b2524ba9ba401ece01fb61e5"
         }
       ],
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE_SHARED",
-          "id": "REPLACE_WITH_STEP_18_PRODUCTION_SHARED_HYPERDRIVE_ID"
+          "id": "3516454d1a5a4e46b158d176a6a6f47a"
         },
         {
           "binding": "HYPERDRIVE_ENTERPRISE",
-          "id": "REPLACE_WITH_STEP_18_PRODUCTION_ENTERPRISE_HYPERDRIVE_ID"
+          "id": "a5f5691876854764977fe8352b3d8157"
         }
       ],
       "ai": {

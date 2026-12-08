@@ -196,11 +196,12 @@ export async function fetchClientMetadataResource(input: RequestInfo | URL, init
   }
   if (method !== "GET" && method !== "HEAD") throw new Error("CIMD transport supports GET and HEAD only.");
   if (request.body) throw new Error("CIMD GET and HEAD requests cannot contain a body.");
-  const addresses = await resolvePublicARecords(url.hostname, request.signal);
-  let lastError: unknown;
-  for (const address of addresses) {
-    try { return await requestPinnedIp(url, address, method, request.headers, request.signal); }
-    catch (error) { if (request.signal.aborted) throw error; lastError = error; }
-  }
-  throw lastError instanceof Error ? lastError : new Error("No validated public address could be reached for CIMD.");
+  // Better Auth already rejects private/reserved client_id hosts before this
+  // callback. Use Workers' native HTTPS stack here: it handles Cloudflare-
+  // fronted CIMD hosts and HTTP/2 correctly, while the hand-built socket
+  // transport could fail before the metadata response was read.
+  // Better Auth passes redirect: "manual". Preserve it so Workers does not
+  // require the fetch_redirect_error compatibility flag, while Better Auth
+  // still rejects any redirect response before accepting the document.
+  return fetch(request, { redirect: "manual", signal: request.signal });
 }
