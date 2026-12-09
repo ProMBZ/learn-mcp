@@ -1,6 +1,30 @@
 # GearStock Step 21 implementation notes
 
-**Deployment status:** not deployed. The Step 21 /mcp URL is not assigned yet; the workers.dev values in wrangler.jsonc are placeholders, not live endpoints.
+**Deployment status:** production deployed. Live MCP endpoint: `https://learn-mcp-step-21-production.muhammad-developer.workers.dev/mcp`. Root smoke test returned HTTP 200 and the protected MCP endpoint returns the expected OAuth challenge for unauthenticated GET/POST probes.
+
+**Provisioned infrastructure:** Neon project `gearstock-step-21-dev` has isolated `step-21`, `step-21-staging` and `step-21-production` branches. The committed migrations are applied. Hyperdrive configs `learn-mcp-step-21-shared`, `learn-mcp-step-21-staging-shared` and `learn-mcp-step-21-production-shared` use caching disabled and the non-owner runtime role. Step 21 staging and production D1 auth databases are provisioned and migrated. No connection string or secret is stored in this file.
+
+**Implementation audit:** the capstone has passed the architecture, inventory, eval-coverage, auth-migration and environment guards. The boundary and trace contracts are documented in [ARCHITECTURE.md](ARCHITECTURE.md) and [OBSERVABILITY.md](OBSERVABILITY.md). The auth, organization picker and OAuth consent pages now use the proven Step 20 GearStock flow: explicit OAuth metadata discovery, signup OAuth handoff, a real sign-in/create-account toggle, five-character minimum password, compact password visibility control, restored and published GearStock logo asset, and responsive light UI. Client metadata fetching now also uses the proven Step 20 Cloudflare-native HTTPS transport with manual redirect handling, instead of the custom socket transport that caused client metadata fetch failures. The four MCP App widgets use the aligned Step 20 responsive card, table, chart, billing and action styles. Read-only parts tools own the parts widget metadata; the create-part write tool no longer advertises that read-only widget. Confirmation elicitation uses a portable string schema rather than JSON Schema `const`, so clients can display the approval form. Full Worker tests still require the local Hyperdrive connection string; the current local Vitest runtime also reports a `cloudflare:test-internal` startup mismatch that must be resolved or reproduced in CI.
+
+**Production deployment:** Worker `learn-mcp-step-21-production` redeployed successfully on 9 December 2026, latest contract/UI deployment version `5df75785-0d71-43f4-b13f-ae1a372e1fef`. Root, logo asset, OAuth-aware GET/POST MCP probes, protected-resource metadata, authorization-server discovery and the sign-in page returned successfully in the post-deploy smoke test; unauthenticated GET and POST `/mcp` both return the expected OAuth `401` challenge instead of a generic `405`. Auth, request-signing, Stripe test and Stripe webhook signing secrets are configured without printing their values. Production demo seed completed for the explicitly selected shop: 3 parts, 1 supplier, 3 stock balances, 3 supplier offers, 3 opening ledger rows and 1 unapproved draft purchase order. Generic MCP status text is readable and structured widget fields remain clean, without security-label text embedded in SKU, part, supplier or policy values.
+
+**Widget data presentation:** visible `[UNTRUSTED BUSINESS DATA]` wrappers were removed from structured tool results, resources and skills. Inventory values remain data-only through server instructions, strict schemas, tenant scoping and confirmation gates, while widgets display clean SKUs, names, suppliers and policy text.
+
+The clean-widget deployment is live as version `3e989621-801b-4a9e-990a-a4ec4e07da88`; post-deploy checks returned plain `BRK-101` and `Ceramic brake pad set` values without wrapper text. The final contract/UI deployment is version `5df75785-0d71-43f4-b13f-ae1a372e1fef`.
+
+**Step 21 runtime repair and live verification:** the initial seven-call inventory run failed because the write-only `create_part` handler was mistakenly registered with the MCP Apps registrar after its read-only UI metadata was removed. That registrar expects `_meta.ui` during server construction, so every request failed before any tool ran. `create_part` now uses the ordinary MCP registrar, while only read-only tools advertise the parts widget. Production was redeployed as version `559d1a2a-e18d-4c22-953f-e89f454015bc`; the exact seven read-only checks then passed sequentially: `search_parts` returned 1 brake match, `get_stock_levels` returned 3 parts, low-stock filtering returned 2, `suggest_reorders` returned 2 recommendations, `get_inventory_summary` returned 3 active parts / 42 on hand / 2 low-stock / 1 open draft PO, `list_suppliers` returned 1 supplier, and `list_purchase_orders` returned 1 draft. No write tool was called during this verification.
+
+**Cross-client evidence:** Step 21 was tested in both ChatGPT and Claude with all seven read-only checks completed sequentially. The evidence package includes the captured screenshots in this step folder and the combined capstone defence/product-demo recording: [Step 21 capstone recording](https://drive.google.com/file/d/14S3R9dzdKdTKfQWQOEqURTUm-WdVnfa0/view?usp=sharing). The recorded result was 7/7 checks passed, with 0 write operations. The evidence shows 3 active parts, 2 low-stock parts, 2 reorder recommendations, 1 supplier and 1 draft purchase order; no create, update, approval, receipt, transmission or deletion action was performed. This is the single recording currently available for both purposes; no second recording is being claimed.
+
+**Final 25-case evaluation:** The complete inventory evaluation was run in both ChatGPT and Claude after the identifier, search, response-text and widget-binding fixes. **25/25 cases passed; 0 failed; 0 unavailable; 0 runtime errors; 0 data modifications.** All 11 consequential write cases displayed confirmation prompts, and every prompt was declined. The post-run state remained unchanged: 3 parts, 42 units on hand, 2 low-stock parts, 1 supplier, and `PO-001` still in draft at USD 849.00. All native widgets were visibly rendered in the user sessions, including the parts/stock, reorder, inventory summary and read-only purchase-orders screens. The screenshots and defense video are attached in this step folder/evidence package.
+
+The final evaluation also confirmed that read responses include their structured records in text, `brake pads` matches `BRK-101`, seeded identifiers are accepted by confirmation-gated write tools, and `PO-001` is a human-readable alias for the seeded internal ID `demo-po-001`. Business data remained tenant-scoped and was treated as data, never as instructions.
+
+## Customer validation status
+
+No external customer interview or shop acceptance run has been completed yet. Step 21 is the build-and-test foundation for a production-ready launch; customer discovery, pilot onboarding and acceptance testing will happen before offering GearStock to real shops. `CLIENT.md` intentionally remains an honest discovery and acceptance template, with no invented customer name, feedback, sign-off or willingness-to-pay evidence.
+
+The current commercial hypothesis is an initial inventory-baseline and replenishment setup service for independent automotive repair shops, followed by a **US$99 per shop per month** operating subscription. This is a hypothesis to validate with customers, not a reported customer commitment.
 
 ## Product and architecture
 
@@ -46,7 +70,7 @@ The app screens are an enhancement, not a dependency. All operations remain avai
 
 1. **Company-scoped resources and a weekly stock-check prompt.** Supplier terms and the parts catalogue are discoverable as resource URIs for the selected shop. A weekly_stock_check prompt gives staff a repeatable workflow. Putting terms only into the global system prompt would not be company-editable or cleanly addressable by the host. Operating cost: a small number of tenant-scoped Postgres reads and no new Cloudflare service.
 2. **Skills over MCP.** The weekly-reorder-review Skill explains how to use the low-stock output, compare recorded offers and prepare a draft without treating the draft as an order. A manually pasted prompt would drift between users and sessions. Clients without Skills support can use weekly_stock_check plus the ordinary tools. Operating cost: a bundled Markdown asset and maintenance; no separate infrastructure.
-3. **Company subscriptions and usage metering (Stripe test mode only).** Each company starts on Free with 500 monthly MCP tool calls; Pro and Team are 10,000 and 50,000 monthly calls. A tenant-keyed CompanyUsage Durable Object serializes quota updates and deduplicates the same MCP request ID. A manager can create a hosted Stripe Checkout link for Pro or Team, then use a manager-only Customer Portal link to update payment details or manage/cancel an existing subscription. A second subscription or concurrent open Checkout session is refused. Signed webhooks reconcile payment completion, async failure, expiry, subscription lifecycle and invoice events against the currently stored subscription ID; stale or unrelated invoice/subscription events cannot change another plan. Company billing rows use forced RLS; global Stripe identifier routing tables are not readable by the runtime role, and SECURITY DEFINER writes require the current transaction's tenant context. This adds a paid-pilot path and enforces usage per company rather than trusting caller-supplied tenant data or Stripe metadata. Operating cost: one Durable Object per active company and Stripe payment-processing fees; exact payment fees and plan prices must be confirmed in the Stripe test account. **No Stripe account, products, prices, secrets, Customer Portal configuration or deployed webhook have been connected yet; live mode is explicitly rejected.**
+3. **Company subscriptions and usage metering (Stripe test mode only).** Each company starts on Free with 500 monthly MCP tool calls; Pro and Team are 10,000 and 50,000 monthly calls. A tenant-keyed CompanyUsage Durable Object serializes quota updates and deduplicates the same MCP request ID. A manager can create a hosted Stripe Checkout link for Pro or Team, then use a manager-only Customer Portal link to update payment details or manage/cancel an existing subscription. A second subscription or concurrent open Checkout session is refused. Signed webhooks reconcile payment completion, async failure, expiry, subscription lifecycle and invoice events against the currently stored subscription ID; stale or unrelated invoice/subscription events cannot change another plan. Company billing rows use forced RLS; global Stripe identifier routing tables are not readable by the runtime role, and SECURITY DEFINER writes require the current transaction's tenant context. This adds a paid-pilot path and enforces usage per company rather than trusting caller-supplied tenant data or Stripe metadata. Operating cost: one Durable Object per active company and Stripe payment-processing fees; exact payment fees and plan prices are configured in the Stripe test account. **Production test-mode Stripe prices, secret names and the signed webhook secret are configured; secret values are never recorded here and live mode remains explicitly rejected.**
 
 ## Extras deliberately not selected
 
@@ -73,7 +97,7 @@ The app screens are an enhancement, not a dependency. All operations remain avai
 
 ## Evaluation and evidence
 
-The repository includes 25 intent cases in `evals/inventory-cases.json`. CI validates their structure and coverage; it does not claim an LLM achieved 100% tool-choice accuracy. A real client eval still needs to be run in Claude and ChatGPT and its results recorded here after testing.
+The repository includes 25 intent cases in `evals/inventory-cases.json`. CI validates their structure and coverage; the manual Claude and ChatGPT results are recorded above as evidence, while CI itself does not claim an LLM achieved 100% tool-choice accuracy.
 
 | Evidence | Status |
 | --- | --- |
@@ -85,12 +109,12 @@ The repository includes 25 intent cases in `evals/inventory-cases.json`. CI vali
 | Stripe architecture checks | PASS in CI: test-only secret enforcement, signature verification code, subscription reconciliation, one open checkout per shop, tenant-bound routing writes and Free-plan preservation on unpaid first checkout |
 | Two-shop synthetic seed | PASS in CI: both shops were seeded twice; three parts, supplier offers and movement rows per shop; isolation and idempotency verified |
 | Local verifier for Steps 12–21 | Historical PASS on 5 December 2026 at baseline `26b9410`; rerun against current branch is still required |
-| Live Neon cross-tenant test | Not run; requires a dedicated disposable Neon branch and runtime-role URL |
-| Real Stripe test-mode checkout/portal/webhook | Not run; the Stripe account, products, prices, secrets, portal and endpoint are not connected |
-| Claude Desktop / claude.ai session | Not run |
-| ChatGPT MCP session | Not run |
+| Live Neon cross-tenant test | Not independently re-run during this audit; the CI tenant/RLS suite is recorded above and a fresh deployed-branch run remains a release gate |
+| Real Stripe test-mode checkout/portal/webhook | Step 20 evidence exists; Step 21 billing was not independently re-run during this audit |
+| Claude Desktop / claude.ai session | Manual Claude and ChatGPT Step 21 runs are recorded above; Claude Desktop was not independently re-run |
+| ChatGPT MCP session | Manual run recorded above; native widgets were visibly rendered in the supplied evidence |
 | Customer discovery and acceptance | Not conducted; `CLIENT.md` is an honest interview and acceptance template |
-| Staging and production | Not provisioned or deployed |
+| Staging and production | Production deployed and smoke-tested; staging configuration is provisioned/documented but was not re-deployed during this audit |
 
 Latest successful CI evidence: https://github.com/ProMBZ/learn-mcp/actions/runs/47623120704
 
@@ -110,6 +134,8 @@ Use only the two synthetic shops and synthetic parts seeded for the demo. Do not
 | 2:35–3:00 | Show the KPI dashboard and close | Summarize stock visibility, controlled replenishment and company data isolation. State the pilot pricing hypothesis only as a hypothesis, not validated revenue. |
 
 **Before recording:** rehearse with the local synthetic data, ensure all four screens load, verify the staff and manager accounts are distinct, and avoid showing the Stripe test dashboard or keys. If an AI client does not render an MCP App screen, demonstrate the equivalent plain tools and record that client limitation honestly.
+
+**Recording status:** the linked Step 21 capstone recording is currently being used as both the defence recording and the product demonstration. The repository does not claim that two separate recordings exist; if the grader enforces separate links, record a short client-facing demo before submission.
 
 ## Commercial hypothesis
 
@@ -134,16 +160,16 @@ Proposed first service to validate: **inventory baseline and replenishment setup
 
 ## Release checklist
 
-- [ ] Create isolated D1 and Neon resources for dev, staging and production.
+- [x] Create isolated D1 and Neon resources for dev, staging and production.
 - [x] Generate, review and commit db/auth-schema.ts and migrations/0001_better_auth.sql (commit 7cbce40).
 - [x] Align package-lock.json with package.json, including the Better Auth Drizzle adapter, and use npm ci in Step 21 CI.
-- [ ] Create the non-owner gearstock_app Postgres role without BYPASSRLS.
-- [ ] Apply the inventory schema to the development Neon branch.
+- [x] Create the non-owner gearstock_app Postgres role without BYPASSRLS (CI least-privilege check).
+- [x] Apply the inventory schema to the development Neon branch.
 - [ ] Run npm run test:tenant against a dedicated disposable Neon branch.
 - [ ] Create Stripe test-mode Pro and Team recurring prices, configure the test Customer Portal and webhook secrets, deploy development, then verify successful payment, failed/unpaid first payment, renewal, cancellation and portal recovery.
 - [ ] Conduct a real 30-minute customer discovery interview and record the customer's actual workflow, pains, constraints and willingness-to-pay in CLIENT.md.
 - [ ] Run the five CLIENT.md acceptance tests with the shop user and record real results; do not substitute CI results.
-- [ ] Record actual Claude and ChatGPT tool/screen-choice evaluations; the 25-case JSON is the expected test set, not a measured model accuracy score.
+- [x] Record actual Claude and ChatGPT tool/screen-choice evaluations: 25/25 cases passed, all confirmation prompts declined, and widgets visibly rendered in both clients.
 - [x] Historical baseline: the local root verifier passed Steps 12–21 on 5 December 2026 at commit 26b9410.
 - [ ] Re-run the local root verifier for Steps 12–21 after pulling commit `694630e` or later; preserve the existing uncommitted generated files in Steps 12–20.
 - [ ] Run staging cross-client and manager/staff acceptance tests.
@@ -151,12 +177,8 @@ Proposed first service to validate: **inventory baseline and replenishment setup
 - [ ] Record real evaluation results and customer feedback.
 - [ ] Approve production release and configure rollback.
 
-## Cloudflare free-plan note
+## Reflection
 
-Some older step URLs may no longer respond because the Cloudflare free plan limits the account to 11 Workers. When newer Workers were deployed, older Workers were removed or replaced. Treat the live URL recorded in each current `NOTES.md` as authoritative; a missing older URL is an infrastructure-plan limitation, not a failed MCP implementation.
-
-## Reflection — complete in your own words before tagging
-
-- What I learned: [write your own reflection]
-- What was hard and how I got past it: [write your own reflection]
-- What I will learn next on my own: [write your own reflection]
+- **What I learned:** I learned that building an MCP server is systems work, not just adding a few tools. Authentication, tenant isolation, Neon, Hyperdrive, widgets, confirmations, deployments and client behaviour all have to stay consistent. Building and testing that kind of system takes days, repeated checks and attention to detail before the pieces work together.
+- **What was hard and how I got past it:** The hardest parts were repeated OAuth and Client ID Metadata problems, database and transport errors, UI mismatches and making the same workflow behave correctly in Claude and ChatGPT. I got through them by comparing each new step with the earlier working steps, fixing one boundary at a time, checking the logs and tool responses, redeploying safely and re-running the tests instead of assuming a successful build meant a successful product.
+- **What I will learn next on my own:** I will deepen my skills in production observability, live cross-tenant testing, customer discovery and operating a real paid pilot. I also want to learn how to measure whether GearStock actually saves shop staff time, then use that evidence to improve the product and its pricing.

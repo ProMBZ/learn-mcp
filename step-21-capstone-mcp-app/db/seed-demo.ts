@@ -55,6 +55,17 @@ async function seedShop(client:Client,shop:ShopSeed):Promise<void> {
         [shop.orgId,"demo-opening-"+part.id,part.id,part.onHand],
       );
     }
+    const draftPart=shop.parts[0];
+    const draftQuantity=draftPart.reorderQuantity;
+    const draftUnitPrice=draftPart.cost+2.5;
+    await client.query(
+      "INSERT INTO purchase_orders(org_id,po_id,supplier_id,status,created_by,notes,currency,total) VALUES($1,'demo-po-001','demo-supplier','draft','gearstock-demo-seed','Synthetic draft for widget verification; not approved or sent.','USD',$2) ON CONFLICT(org_id,po_id) DO UPDATE SET supplier_id=EXCLUDED.supplier_id,status='draft',approved_by=NULL,approved_at=NULL,created_by=EXCLUDED.created_by,notes=EXCLUDED.notes,currency='USD',total=EXCLUDED.total,updated_at=now()",
+      [shop.orgId,draftUnitPrice*draftQuantity],
+    );
+    await client.query(
+      "INSERT INTO purchase_order_lines(org_id,po_id,line_number,part_id,quantity_ordered,quantity_received,unit_price,currency) VALUES($1,'demo-po-001',1,$2,$3,0,$4,'USD') ON CONFLICT(org_id,po_id,part_id) DO UPDATE SET quantity_ordered=EXCLUDED.quantity_ordered,quantity_received=0,unit_price=EXCLUDED.unit_price,currency='USD'",
+      [shop.orgId,draftPart.id,draftQuantity,draftUnitPrice],
+    );
     await client.query("COMMIT");
   } catch(error) {
     await client.query("ROLLBACK");
@@ -66,7 +77,11 @@ async function main():Promise<void> {
   const target=(process.argv[2]??"dev").toUpperCase();
   if(!["DEV","STAGING","PRODUCTION"].includes(target)) throw new Error("Environment must be dev, staging or production.");
   const orgA=shops[0].orgId,orgB=shops[1].orgId;
-  if(!orgA||!orgB||orgA===orgB) {
+  const singleOrgId=process.env.GEARSTOCK_DEMO_ORG_ID?.trim();
+  if(singleOrgId&&!/^[A-Za-z0-9_-]{8,100}$/.test(singleOrgId)) {
+    throw new Error("GEARSTOCK_DEMO_ORG_ID is not a valid organization ID.");
+  }
+  if(!singleOrgId&&!orgA||!singleOrgId&&!orgB||!singleOrgId&&orgA===orgB) {
     throw new Error("Set two distinct, real Better Auth organization IDs in GEARSTOCK_DEMO_ORG_A_ID and GEARSTOCK_DEMO_ORG_B_ID. Create each through its own test account first.");
   }
   const url=required("NEON_APP_DATABASE_URL_"+target);
@@ -80,9 +95,14 @@ async function main():Promise<void> {
     if(!flags||flags.current_user!=="gearstock_app"||flags.rolsuper||flags.rolbypassrls||flags.rolcreatedb||flags.rolcreaterole||flags.rolreplication||flags.rolinherit) {
       throw new Error("Demo seeding must use the non-owner gearstock_app runtime role with no elevated privileges, not the Neon admin role.");
     }
-    await seedShop(client,shops[0]);
-    await seedShop(client,shops[1]);
-    console.log("PASS: seeded synthetic inventory for two separate authenticated shop tenants.");
+    if(singleOrgId){
+      await seedShop(client,{...shops[0],orgId:singleOrgId});
+      console.log("PASS: seeded synthetic inventory for the explicitly selected GearStock shop.");
+    } else {
+      await seedShop(client,shops[0]);
+      await seedShop(client,shops[1]);
+      console.log("PASS: seeded synthetic inventory for two separate authenticated shop tenants.");
+    }
   } finally {
     await client.end();
   }

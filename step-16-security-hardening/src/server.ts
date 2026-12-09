@@ -397,9 +397,10 @@ installTaskHandlers(server);
    }));
    const abstained=citations.length===0;
    return {
-    content:[{type:"text",text:abstained
+     content:[{type:"text",text:abstained
      ?"No policy passage met the relevance threshold. I cannot verify a rule for this question."
-     :"Found "+citations.length+" relevant policy passage(s). Use the supplied document and passage citations."}],
+     :"Found "+citations.length+" relevant policy passage(s).\n\n"+
+      citations.map((citation,index)=>"Passage "+(index+1)+" — "+citation.title+" ("+citation.uri+", similarity "+citation.similarity.toFixed(3)+")\n"+citation.text).join("\n\n")}],
     structuredContent:{abstained,threshold,citations}
    };
   }catch(error){
@@ -441,7 +442,10 @@ installTaskHandlers(server);
   inputSchema:z.object({title:z.string().trim().min(3).max(160),content:z.string().trim().min(40).max(40000)}),
   outputSchema:z.object({documentId:z.string(),passageCount:z.number(),uri:z.string()}),
   annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}
- },async({title,content})=>{
+ },async(input)=>{
+  if((input as Record<string,unknown>).__securityConfirmationAuthorized!==true)
+   return failure("Confirmation required. The policy was not indexed.",{documentId:"",passageCount:0,uri:""});
+  const {title,content}=input;
   const user=identity();
   if(user.role!=="owner"&&user.role!=="admin")return failure("FORBIDDEN: only company admins can add policy documents.",{documentId:"",passageCount:0,uri:""});
   try{

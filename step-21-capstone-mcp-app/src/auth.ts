@@ -26,7 +26,7 @@ export function createAuth(env: Env) {
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: false,
-      minPasswordLength: 12,
+      minPasswordLength: 5,
     },
     advanced: {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },

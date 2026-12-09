@@ -17,7 +17,7 @@ async function main(): Promise<void> {
   }
   const client = new Client({
     connectionString,
-    application_name: "gearstock-step-18-" + targetEnvironment + "-migrator"
+    application_name: "gearstock-step-19-" + targetEnvironment + "-migrator"
   });
   client.on("error", (error) => console.error("Migration client error:", error.message));
   await client.connect();

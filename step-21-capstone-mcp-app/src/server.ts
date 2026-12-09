@@ -10,16 +10,18 @@ import {
  updateReorderSettings,suggestReorders,createPurchaseOrderDraft,getPurchaseOrder,listPurchaseOrders,
  approvePurchaseOrder,receivePurchaseOrder,getInventorySummary,readCompanyReference,createPart,updateShopPurchasingTerms
 } from "./inventory";
-import {PARTS_WIDGET_HTML,REORDER_WIDGET_HTML,PURCHASE_ORDER_WIDGET_HTML,INVENTORY_DASHBOARD_WIDGET_HTML} from "./generated/widgets";
+import {PARTS_WIDGET_HTML,REORDER_WIDGET_HTML,PURCHASE_ORDER_WIDGET_HTML,PURCHASE_ORDERS_WIDGET_HTML,INVENTORY_DASHBOARD_WIDGET_HTML} from "./generated/widgets";
 import type {TenantContext} from "./types";
 
 const PARTS_URI="ui://gearstock/parts.html";
 const REORDER_URI="ui://gearstock/reorder.html";
 const PO_URI="ui://gearstock/purchase-order.html";
+const PO_READ_URI="ui://gearstock/purchase-orders.html";
 const DASHBOARD_URI="ui://gearstock/inventory-dashboard.html";
+const identifierSchema=z.string().trim().min(1).max(120);
 
 function textResult(text:string,structuredContent:Record<string,unknown>){
- return {content:[{type:"text" as const,text}],structuredContent};
+ return {content:[{type:"text" as const,text:text+"\n"+JSON.stringify(structuredContent)}],structuredContent};
 }
 function failure(message:string,structuredContent:Record<string,unknown>={}){
  return {isError:true,content:[{type:"text" as const,text:message}],structuredContent};
@@ -28,7 +30,7 @@ function errorMessage(error:unknown):string{return error instanceof Error?error.
 
 export function createServer(tenant:TenantContext):McpServer{
  const server=new McpServer(
-  {name:"gearstock-inventory-step-21",version:"1.0.0"},
+  {name:"gearstock-inventory-step-21",version:"1.0.1"},
   {instructions:"You are connected to one GearStock shop selected by verified OAuth. Tenant identity and role are server-derived. Use tools and company-scoped resources as the only source of inventory truth. Never invent prices, stock, supplier availability or approval. Never transmit supplier orders or payments; v1 only creates and approves internal drafts. Manager approval is required for purchase orders."}
  );
  installToolSecurity(server,tenant,createActionSecurity(tenant));
@@ -41,6 +43,9 @@ export function createServer(tenant:TenantContext):McpServer{
  }));
  registerAppResource(server,"GearStock purchase order",PO_URI,{mimeType:RESOURCE_MIME_TYPE},async()=>({
   contents:[{uri:PO_URI,mimeType:RESOURCE_MIME_TYPE,text:PURCHASE_ORDER_WIDGET_HTML}]
+ }));
+ registerAppResource(server,"GearStock purchase orders",PO_READ_URI,{mimeType:RESOURCE_MIME_TYPE},async()=>({
+  contents:[{uri:PO_READ_URI,mimeType:RESOURCE_MIME_TYPE,text:PURCHASE_ORDERS_WIDGET_HTML}]
  }));
  registerAppResource(server,"GearStock inventory dashboard",DASHBOARD_URI,{mimeType:RESOURCE_MIME_TYPE},async()=>({
   contents:[{uri:DASHBOARD_URI,mimeType:RESOURCE_MIME_TYPE,text:INVENTORY_DASHBOARD_WIDGET_HTML}]
@@ -84,13 +89,14 @@ export function createServer(tenant:TenantContext):McpServer{
  });
 
 
- registerAppTool(server,"create_part",{
+ server.registerTool("create_part",{
   title:"Add a part to the shop catalogue",
   description:"Create a part/SKU and initialize its on-hand, reserved and incoming stock to zero. Only a shop manager can add catalogue items. The write requires explicit confirmation.",
   inputSchema:z.object({sku:z.string().trim().min(1).max(100),partName:z.string().trim().min(1).max(180),manufacturer:z.string().max(120).optional(),description:z.string().max(1000).optional(),unit:z.string().max(24).optional(),standardCost:z.number().min(0),reorderPoint:z.number().int().min(0),reorderQuantity:z.number().int().min(0)}),
   outputSchema:z.object({partId:z.string(),sku:z.string(),partName:z.string(),manufacturer:z.string(),unit:z.string(),standardCost:z.number(),reorderPoint:z.number(),reorderQuantity:z.number(),onHand:z.number(),reserved:z.number(),incoming:z.number(),available:z.number(),projected:z.number(),lowStock:z.boolean()}),
   annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false},
-  _meta:{ui:{resourceUri:PARTS_URI}}
+  // Keep the write tool out of the read-only parts widget metadata. The
+  // native host should associate PARTS_URI with search/stock views only.
  },async(input)=>{
   try{const part=await createPart(tenant,input);return textResult("Added part "+part.sku+" to the catalogue with zero initial stock.",{...part});}
   catch(error){return failure("Part was not added: "+errorMessage(error),{partId:"",sku:input.sku,partName:input.partName,manufacturer:input.manufacturer??"",unit:input.unit??"each",standardCost:input.standardCost,reorderPoint:input.reorderPoint,reorderQuantity:input.reorderQuantity,onHand:0,reserved:0,incoming:0,available:0,projected:0,lowStock:false});}
@@ -111,7 +117,7 @@ export function createServer(tenant:TenantContext):McpServer{
  registerAppTool(server,"get_stock_levels",{
   title:"Check stock levels",
   description:"Read on-hand, reserved, incoming, available and projected stock for a part or the shop's low-stock items.",
-  inputSchema:z.object({partId:z.string().uuid().optional(),query:z.string().max(120).optional(),lowOnly:z.boolean().optional()}),
+  inputSchema:z.object({partId:identifierSchema.optional(),query:z.string().max(120).optional(),lowOnly:z.boolean().optional()}),
   outputSchema:z.object({parts:z.array(z.object({
    partId:z.string(),sku:z.string(),partName:z.string(),manufacturer:z.string(),unit:z.string(),standardCost:z.number(),
    reorderPoint:z.number(),reorderQuantity:z.number(),onHand:z.number(),reserved:z.number(),incoming:z.number(),available:z.number(),projected:z.number(),lowStock:z.boolean()
@@ -126,7 +132,7 @@ export function createServer(tenant:TenantContext):McpServer{
  server.registerTool("record_stock_movement",{
   title:"Record a stock movement",
   description:"Record a receipt, part usage or count adjustment with a reason. Stock is updated immediately after the user completes the explicit confirmation. It cannot reduce on-hand below reserved stock.",
-  inputSchema:z.object({partId:z.string().uuid(),movementType:z.enum(["receipt","usage","adjustment"]),quantityDelta:z.number().int().refine(value=>value!==0),reason:z.string().min(1).max(500),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
+  inputSchema:z.object({partId:identifierSchema,movementType:z.enum(["receipt","usage","adjustment"]),quantityDelta:z.number().int().refine(value=>value!==0),reason:z.string().min(1).max(500),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
   outputSchema:z.object({movementId:z.string(),partId:z.string(),movementType:z.string(),quantityDelta:z.number(),onHand:z.number(),reserved:z.number()}),
   annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}
  },async(input)=>{
@@ -159,7 +165,7 @@ export function createServer(tenant:TenantContext):McpServer{
  server.registerTool("update_supplier_offer",{
   title:"Update supplier part offer",
   description:"Update a manually maintained supplier price, currency, availability and lead-time reference for one shop part. Manager access and explicit confirmation are required. No live supplier lookup is performed.",
-  inputSchema:z.object({supplierId:z.string().uuid(),partId:z.string().uuid(),supplierSku:z.string().max(100).optional(),unitPrice:z.number().min(0),currency:z.string().length(3),availableQuantity:z.number().int().min(0),leadTimeDays:z.number().int().min(0).max(365),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
+  inputSchema:z.object({supplierId:identifierSchema,partId:identifierSchema,supplierSku:z.string().max(100).optional(),unitPrice:z.number().min(0),currency:z.string().length(3),availableQuantity:z.number().int().min(0),leadTimeDays:z.number().int().min(0).max(365),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
   outputSchema:z.object({supplierId:z.string(),partId:z.string(),unitPrice:z.number(),currency:z.string(),availableQuantity:z.number(),leadTimeDays:z.number()}),
   annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}
  },async(input)=>{
@@ -170,7 +176,7 @@ export function createServer(tenant:TenantContext):McpServer{
  server.registerTool("update_reorder_settings",{
   title:"Update reorder settings",
   description:"Change a part's reorder point and standard reorder quantity. Manager access and explicit confirmation are required.",
-  inputSchema:z.object({partId:z.string().uuid(),reorderPoint:z.number().int().min(0),reorderQuantity:z.number().int().min(0),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
+  inputSchema:z.object({partId:identifierSchema,reorderPoint:z.number().int().min(0),reorderQuantity:z.number().int().min(0),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
   outputSchema:z.object({partId:z.string(),sku:z.string(),part_name:z.string(),reorder_point:z.number(),reorder_quantity:z.number()}),
   annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false}
  },async(input)=>{
@@ -196,7 +202,7 @@ export function createServer(tenant:TenantContext):McpServer{
  registerAppTool(server,"create_purchase_order_draft",{
   title:"Create a purchase order draft",
   description:"Create an internal draft using the shop's saved supplier offer prices. This does not send anything to the supplier. Staff may create drafts; explicit user confirmation is required.",
-  inputSchema:z.object({supplierId:z.string().uuid(),lines:z.array(z.object({partId:z.string().uuid(),quantity:z.number().int().min(1)})).min(1).max(50),notes:z.string().max(1000).optional(),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
+  inputSchema:z.object({supplierId:identifierSchema,lines:z.array(z.object({partId:identifierSchema,quantity:z.number().int().min(1)})).min(1).max(50),notes:z.string().max(1000).optional(),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
   outputSchema:z.object({poId:z.string(),supplierId:z.string(),supplierName:z.string(),status:z.string(),currency:z.string(),total:z.number(),lines:z.array(z.record(z.string(),z.unknown()))}),
   annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:false},
   _meta:{ui:{resourceUri:PO_URI}}
@@ -208,10 +214,10 @@ export function createServer(tenant:TenantContext):McpServer{
  registerAppTool(server,"get_purchase_order",{
   title:"View a purchase order",
   description:"Read one purchase order and its line-level ordered and received quantities in the authenticated shop.",
-  inputSchema:z.object({poId:z.string().uuid()}),
+  inputSchema:z.object({poId:identifierSchema}),
   outputSchema:z.object({purchaseOrder:z.record(z.string(),z.unknown())}),
   annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
-  _meta:{ui:{resourceUri:PO_URI}}
+  _meta:{ui:{resourceUri:PO_READ_URI}}
  },async({poId})=>{
   try{const purchaseOrder=await getPurchaseOrder(tenant,poId);return textResult("Retrieved purchase order "+poId+".",{purchaseOrder});}
   catch(error){return failure("Could not retrieve purchase order: "+errorMessage(error),{purchaseOrder:{po_id:poId,status:"not_found"}});}
@@ -220,7 +226,7 @@ export function createServer(tenant:TenantContext):McpServer{
  server.registerTool("approve_purchase_order",{
   title:"Approve a purchase order",
   description:"Approve a draft as a shop manager. Approval records the authorization and adds the quantities to incoming stock. It does not transmit the order to the supplier or make a payment. Explicit confirmation is required.",
-  inputSchema:z.object({poId:z.string().uuid(),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
+  inputSchema:z.object({poId:identifierSchema,confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
   outputSchema:z.object({poId:z.string(),status:z.string(),approvedBy:z.string(),incomingLines:z.number()}),
   annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}
  },async({poId})=>{
@@ -231,7 +237,7 @@ export function createServer(tenant:TenantContext):McpServer{
  server.registerTool("receive_purchase_order",{
   title:"Receive items against a purchase order",
   description:"Record quantities physically received against an approved or partially received purchase order. Stock ledger and incoming quantities are updated atomically. Explicit confirmation is required.",
-  inputSchema:z.object({poId:z.string().uuid(),lines:z.array(z.object({partId:z.string().uuid(),quantity:z.number().int().min(1)})).min(1).max(50),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
+  inputSchema:z.object({poId:identifierSchema,lines:z.array(z.object({partId:identifierSchema,quantity:z.number().int().min(1)})).min(1).max(50),confirmationToken:z.string().optional(),confirmed:z.boolean().optional()}),
   outputSchema:z.object({poId:z.string(),status:z.string(),receivedLines:z.number()}),
   annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}
  },async(input)=>{
@@ -258,7 +264,7 @@ export function createServer(tenant:TenantContext):McpServer{
   inputSchema:z.object({status:z.enum(["draft","approved","partially_received","received","cancelled"]).optional(),limit:z.number().int().min(1).max(100).optional()}),
   outputSchema:z.object({purchaseOrders:z.array(z.record(z.string(),z.unknown()))}),
   annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
-  _meta:{ui:{resourceUri:PO_URI}}
+  _meta:{ui:{resourceUri:PO_READ_URI}}
  },async(input)=>{
   try{const purchaseOrders=await listPurchaseOrders(tenant,input);return textResult("Found "+purchaseOrders.length+" purchase order(s).",{purchaseOrders});}
   catch(error){return failure("Could not list purchase orders: "+errorMessage(error),{purchaseOrders:[]});}

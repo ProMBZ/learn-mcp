@@ -9,7 +9,7 @@ import type {Env,TenantContext} from "./types";
 
 const stripeEnv=env as unknown as {STRIPE_SECRET_KEY:string;STRIPE_WEBHOOK_SECRET:string;STRIPE_PRICE_PRO:string;STRIPE_PRICE_TEAM:string;DISTRIBUTION_MODE:string};
 type PlanKey="free"|"pro"|"team";
-interface CompanyPlan {planKey:PlanKey;status:string;monthlyToolLimit:number;currentPeriodEnd:string|null;stripeCustomerId:string|null;}
+interface CompanyPlan {planKey:PlanKey;status:string;monthlyToolLimit:number;currentPeriodEnd:string|null;stripeCustomerId:string|null;stripeSubscriptionId:string|null;}
 interface UsageSnapshot {month:string;used:number;limit:number;remaining:number;}
 interface StripeEvent {id:string;type:string;created:number;data?:{object?:Record<string,unknown>};}
 const EXEMPT_TOOLS=new Set(["get_my_plan","create_checkout_session"]);
@@ -60,7 +60,7 @@ async function getCompanyPlan(tenant:TenantContext):Promise<CompanyPlan>{
  return withTenantDatabase(tenant,async(client)=>{
   await client.query("INSERT INTO public.company_billing(org_id,plan_key,status) VALUES($1,'free','active') ON CONFLICT(org_id) DO NOTHING",[tenant.orgId]);
   const result=await client.query(
-   "SELECT b.plan_key,b.status,p.monthly_tool_limit,b.current_period_end,b.stripe_customer_id "+
+   "SELECT b.plan_key,b.status,p.monthly_tool_limit,b.current_period_end,b.stripe_customer_id,b.stripe_subscription_id "+
    "FROM public.company_billing b JOIN public.billing_plans p ON p.plan_key=b.plan_key WHERE b.org_id=$1",
    [tenant.orgId]
   );
@@ -71,7 +71,8 @@ async function getCompanyPlan(tenant:TenantContext):Promise<CompanyPlan>{
    status:String(row.status),
    monthlyToolLimit:Number(row.monthly_tool_limit),
    currentPeriodEnd:row.current_period_end?new Date(row.current_period_end as string|number).toISOString():null,
-   stripeCustomerId:typeof row.stripe_customer_id==="string"?row.stripe_customer_id:null
+   stripeCustomerId:typeof row.stripe_customer_id==="string"?row.stripe_customer_id:null,
+   stripeSubscriptionId:typeof row.stripe_subscription_id==="string"?row.stripe_subscription_id:null
   };
  });
 }
@@ -87,6 +88,18 @@ async function usageRequest(tenant:TenantContext,path:"/usage"|"/consume",body:R
 }
 async function getUsageSnapshot(tenant:TenantContext,limit:number):Promise<UsageSnapshot>{
  return usageRequest(tenant,"/usage",{month:currentMonth(),limit});
+}
+function upgradeAvailableFor(planKey:PlanKey):boolean{
+ return stripeEnv.DISTRIBUTION_MODE!=="public"&&planKey==="free";
+}
+async function stripeSubscriptionPeriodEnd(subscriptionId:string|null):Promise<string|null>{
+ if(!subscriptionId||!isStripeTestSecret(stripeEnv.STRIPE_SECRET_KEY))return null;
+ try{
+  const response=await fetch("https://api.stripe.com/v1/subscriptions/"+encodeURIComponent(subscriptionId),{headers:{"authorization":"Bearer "+stripeEnv.STRIPE_SECRET_KEY}});
+  if(!response.ok)return null;
+  const body=await response.json().catch(()=>({})) as Record<string,unknown>;
+  return typeof body.current_period_end==="number"?new Date(body.current_period_end*1000).toISOString():null;
+ }catch{return null;}
 }
 export async function checkPlanAndConsumeToolCall(tenant:TenantContext,toolName:string):Promise<{allowed:boolean;message:string}>{
  if(EXEMPT_TOOLS.has(toolName))return {allowed:true,message:""};
@@ -148,16 +161,32 @@ export function registerBillingTools(server:McpServer,tenant:TenantContext):void
   title:"View GearStock plan and usage",
   description:"Show the selected company's plan, monthly tool usage and remaining allowance. Use when the user asks about billing, usage or plan limits.",
   inputSchema:z.object({}),
-  outputSchema:z.object({planKey:z.enum(["free","pro","team"]),status:z.string(),monthlyLimit:z.number(),used:z.number(),remaining:z.number(),currentPeriodEnd:z.string().nullable(),upgradeAvailable:z.boolean()}),
+  outputSchema:z.object({
+   planKey:z.enum(["free","pro","team"]),plan:z.enum(["free","pro","team"]),status:z.string(),
+   monthlyLimit:z.number(),limit:z.number(),used:z.number(),remaining:z.number(),
+   currentPeriodEnd:z.string().nullable(),periodEnd:z.string().nullable(),currency:z.string(),upgradeAvailable:z.boolean()
+  }),
   annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},
   _meta:{ui:{resourceUri:uri}}
  },async()=>{
   try{
    const plan=await getCompanyPlan(tenant);
    const usage=await getUsageSnapshot(tenant,plan.monthlyToolLimit);
-   return {content:[{type:"text",text:"Your company is on the "+plan.planKey+" plan and has used "+usage.used+" of "+usage.limit+" tool calls this month."}],
-    structuredContent:{planKey:plan.planKey,status:plan.status,monthlyLimit:usage.limit,used:usage.used,remaining:usage.remaining,currentPeriodEnd:plan.currentPeriodEnd,upgradeAvailable:stripeEnv.DISTRIBUTION_MODE!=="public"}};
-  }catch(error){return failure("Could not load company billing: "+(error instanceof Error?error.message:"billing error"),{planKey:"free",status:"unknown",monthlyLimit:0,used:0,remaining:0,currentPeriodEnd:null,upgradeAvailable:stripeEnv.DISTRIBUTION_MODE!=="public"});}
+   const periodEnd=plan.currentPeriodEnd??await stripeSubscriptionPeriodEnd(plan.stripeSubscriptionId);
+   const upgradeAvailable=upgradeAvailableFor(plan.planKey);
+   const details={planKey:plan.planKey,plan:plan.planKey,status:plan.status,monthlyLimit:usage.limit,limit:usage.limit,used:usage.used,remaining:usage.remaining,currentPeriodEnd:periodEnd,periodEnd,currency:"USD",upgradeAvailable};
+   return {content:[{type:"text",text:[
+    "GearStock plan and usage",
+    "plan: "+details.plan,
+    "used: "+details.used,
+    "limit: "+details.limit,
+    "remaining: "+details.remaining,
+    "periodEnd: "+(details.periodEnd??"null"),
+    "currency: "+details.currency,
+    "upgradeAvailable: "+details.upgradeAvailable,
+    "usageScope: all non-exempt MCP tools; get_my_plan and create_checkout_session do not consume allowance"
+   ].join("\\n")}],structuredContent:details};
+  }catch(error){return failure("Could not load company billing: "+(error instanceof Error?error.message:"billing error"),{planKey:"free",plan:"free",status:"unknown",monthlyLimit:0,limit:0,used:0,remaining:0,currentPeriodEnd:null,periodEnd:null,currency:"USD",upgradeAvailable:false});}
  });
  if(stripeEnv.DISTRIBUTION_MODE!=="public")server.registerTool("create_checkout_session",{
   title:"Create a Stripe test-mode upgrade link",
@@ -187,6 +216,8 @@ async function tenantForWebhook(orgId:string,eventId:string,bindings:Env):Promis
  return {orgId,userId:"system:stripe-webhook",role:"admin",tier:tierRow?.tier==="enterprise"?"enterprise":"shared",requestId:"stripe:"+eventId};
 }
 async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Record<string,unknown>):Promise<"processed"|"duplicate"|"stale">{
+ const checkoutSubscriptionId=event.type==="checkout.session.completed"?stripeObjectId(object.subscription):null;
+ const checkoutPeriodEnd=event.type==="checkout.session.completed"?await stripeSubscriptionPeriodEnd(checkoutSubscriptionId):null;
  return withTenantDatabase(tenant,async(client)=>{
   await client.query("INSERT INTO public.company_billing(org_id,plan_key,status) VALUES($1,'free','active') ON CONFLICT(org_id) DO NOTHING",[tenant.orgId]);
   const inserted=await client.query(
@@ -205,8 +236,8 @@ async function applyStripeEvent(tenant:TenantContext,event:StripeEvent,object:Re
    const customerId=stripeObjectId(object.customer);
    const subscriptionId=stripeObjectId(object.subscription);
    await client.query(
-    "UPDATE public.company_billing SET plan_key=$2,status='active',stripe_customer_id=$3,stripe_subscription_id=$4,last_stripe_event_created=$5,updated_at=now() WHERE org_id=$1",
-    [tenant.orgId,planKey,customerId,subscriptionId,event.created]
+    "UPDATE public.company_billing SET plan_key=$2,status='active',stripe_customer_id=$3,stripe_subscription_id=$4,current_period_end=$5,last_stripe_event_created=$6,updated_at=now() WHERE org_id=$1",
+    [tenant.orgId,planKey,customerId,subscriptionId,checkoutPeriodEnd,event.created]
    );
    await client.query("UPDATE public.billing_checkout_sessions SET status='completed',processed_at=now() WHERE org_id=$1 AND session_id=$2",[tenant.orgId,sessionId]);
   }else if(event.type==="customer.subscription.deleted"){

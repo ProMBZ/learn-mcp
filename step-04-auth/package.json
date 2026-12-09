@@ -28,6 +28,8 @@
     "@cloudflare/vitest-plugin": "^1.4.0",
     "@modelcontextprotocol/client": "2.4.0",
     "@types/node": "^24.10.0",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
     "typescript": "^7.0.0",
     "vitest": "^5.0.0",
     "wrangler": "^4.51.0"

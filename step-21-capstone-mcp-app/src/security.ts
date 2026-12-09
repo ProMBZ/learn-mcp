@@ -96,7 +96,10 @@ export function createActionSecurity(tenant:TenantContext):ActionSecurityService
   }
   if(!state){
    const pending=await createPending(input.toolName,argsHash);
-   const schema=z.object({confirmation:z.literal(input.phrase)});
+   // Keep the elicitation schema portable: MCP clients using Standard Schema
+   // reject JSON Schema `const`, which z.literal() generates. Exact phrase
+   // matching is enforced below after the response is parsed.
+   const schema=z.object({confirmation:z.string().min(1).max(120)});
    const sealed=await codec.mint(pending,input.context);
    return {authorized:false,result:inputRequired({inputRequests:{confirm:inputRequired.elicit({
     message:input.action+" Type exactly: "+input.phrase,requestedSchema:schema
@@ -108,7 +111,7 @@ export function createActionSecurity(tenant:TenantContext):ActionSecurityService
   let accepted=false;
   if(fallback)accepted=input.confirmed===true;
   else{
-   const schema=z.object({confirmation:z.literal(input.phrase)});
+   const schema=z.object({confirmation:z.string().min(1).max(120)});
    accepted=acceptedContent(input.context.mcpReq.inputResponses,"confirm",schema)?.confirmation===input.phrase;
   }
   if(!await consume(state))return {authorized:false,result:failure("This confirmation has already been used or has expired.")};

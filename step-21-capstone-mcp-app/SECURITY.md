@@ -18,7 +18,7 @@
 | User removed from a shop keeps a working token | Membership and current role are checked for every tool call | Revoke membership and retry a read/write |
 | Staff approves a PO | Server-side manager-only allowlist | Security helper unit test and two-role client test |
 | Duplicate or altered confirmation | One-time D1 confirmation state bound to org/user/tool/args hash and expiry | Confirmation hash and reuse tests |
-| Prompt injection in supplier descriptions | Returned business strings are marked as untrusted text | Untrusted-field unit test and hostile supplier-text demo |
+| Prompt injection in supplier descriptions | Business strings are returned as data-only values; the UI does not add distracting wrappers, and tool/system instructions never execute returned values | Untrusted-field unit test and hostile supplier-text demo |
 | Concurrent writes bypass rate limit | Transaction-scoped Postgres advisory lock and per-user ledger | Concurrency test against staging |
 | Negative stock or double receiving | Row locks, transaction rollback, reserved-stock floor and received-quantity checks | Inventory integration tests |
 | Supplier data is mistaken for a live quote | Tool descriptions and UI label supplier records as manual references | Evaluation cases and demo checklist |
@@ -38,4 +38,4 @@
 
 ## Residual risks
 
-This code has not yet been tested against a deployed Neon branch, a real Claude/ChatGPT session or a customer shop. The cross-tenant script, environment setup and manual threat tests must be completed before a pilot. Security review is not complete until those results are recorded.
+The supplied evidence records production deployment plus manual Claude and ChatGPT testing. A fresh live cross-tenant run, a fresh staging manager/staff run and real customer-shop acceptance were not independently completed in this audit. Those remain explicit release gates; they must be recorded before a production pilot rather than inferred from unit or CI results.

@@ -41,7 +41,7 @@ for (const { name, value } of environments) {
     ...(value.queues?.consumers ?? []).map((b) => b.queue),
     ...(value.queues?.consumers ?? []).map((b) => b.dead_letter_queue).filter(Boolean),
   ];
-  if (queueNames.some((queue) => !queue.includes("step-19"))) throw new Error(name + " has a Queue name outside Step 18.");
+  if (queueNames.some((queue) => !queue.includes("step-19"))) throw new Error(name + " has a Queue name outside Step 19.");
   if ((value.migrations ?? []).map((m) => m.tag).join(",") !== "v1,v2") {
     throw new Error(name + " must preserve Durable Object migrations v1,v2.");
   }

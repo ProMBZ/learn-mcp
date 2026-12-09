@@ -40,5 +40,6 @@ INSERT INTO staging.flat_sales (
   (12,'demo-org','order-011','2026-04-13','completed','cust-001','Maya Chen','maya@example.test','Jersey City','prod-005','DOT 4 brake fluid','Fluids',12.00,4,10.00,'DOT 4 brake fluid'),
   (13,'demo-org','order-012','2026-04-17','open','cust-002','Andre Lewis','andre@example.test','Queens','prod-004','AGM battery','Electrical',185.00,1,175.00,'AGM battery'),
   (14,'demo-org','order-013','2026-05-03','completed','cust-005','Elena Brooks','elena@example.test','Manhattan','prod-003','Cabin air filter','Filters',21.00,3,18.50,'Cabin air filter'),
-  (15,'demo-org','order-014','2026-05-22','completed','cust-006','Sam Taylor','sam@example.test','Brooklyn','prod-007','Wiper blade set','Visibility',28.00,1,24.00,'Wiper blade set; Washer fluid');
+  (15,'demo-org','order-014','2026-05-22','completed','cust-006','Sam Taylor','sam@example.test','Brooklyn','prod-007','Wiper blade set','Visibility',28.00,1,24.00,'Wiper blade set; Washer fluid')
+ON CONFLICT (org_id, source_row) DO NOTHING;
 

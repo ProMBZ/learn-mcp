@@ -88,7 +88,9 @@ export function registerDraftTools(server:McpServer):void{
   inputSchema:z.object({}),
   outputSchema:z.object({cleared:z.boolean()}),
   annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:true,openWorldHint:false}
- },async()=>{
+ },async(input)=>{
+  if((input as Record<string,unknown>).__securityConfirmationAuthorized!==true)
+   return fail("Confirmation required. No draft was cleared.",{cleared:false});
   const user=currentUser();
   const quota=await checkWriteQuota(user);
   if(!quota.allowed)return fail("RATE_LIMITED: retry in "+quota.retryAfterSeconds+" seconds.",{cleared:false});

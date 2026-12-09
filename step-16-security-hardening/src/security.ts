@@ -85,7 +85,9 @@ export function createActionSecurity(tenant:TenantContext):ActionSecurityService
   }
   if(!state){
    const pending=await createPending(input.toolName,argsHash);
-   const schema=z.object({confirmation:z.literal(input.phrase)});
+   // Keep the elicitation schema portable: some MCP clients reject JSON
+   // Schema `const`. The server still enforces the exact phrase below.
+   const schema=z.object({confirmation:z.string().min(1).max(200)});
    const sealed=await codec.mint(pending,input.context);
    return {authorized:false,result:inputRequired({inputRequests:{confirm:inputRequired.elicit({
     message:input.action+" Type exactly: "+input.phrase,requestedSchema:schema
@@ -97,7 +99,7 @@ export function createActionSecurity(tenant:TenantContext):ActionSecurityService
   let accepted=false;
   if(fallback)accepted=input.confirmed===true;
   else{
-   const schema=z.object({confirmation:z.literal(input.phrase)});
+   const schema=z.object({confirmation:z.string().min(1).max(200)});
    accepted=acceptedContent(input.context.mcpReq.inputResponses,"confirm",schema)?.confirmation===input.phrase;
   }
   if(!await consume(state))return {authorized:false,result:failure("This confirmation has already been used or has expired.")};
@@ -169,6 +171,10 @@ export function installToolSecurity(server:McpServer,tenant:TenantContext,securi
       outcome=("resultType" in gate.result&&gate.result.resultType==="input_required")?"input_required":"error";
       return gate.result;
      }
+     // Keep a private, server-injected proof on the callback payload. The
+     // consequential callback must never be reachable by bypassing this gate,
+     // even if a client sends an otherwise valid-looking request.
+     actionArgs.__securityConfirmationAuthorized=true;
      callbackArgs[0]=actionArgs;
     }
     const result=await callback(...callbackArgs);

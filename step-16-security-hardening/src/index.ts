@@ -108,6 +108,13 @@ export default {
  async fetch(request:Request,env:Env,ctx:ExecutionContext):Promise<Response>{
   const url=new URL(request.url);
   const auth=createAuth(env);
+  if(url.pathname==="/gearstock-logo.png"&&request.method==="GET")return env.ASSETS.fetch(request);
+  if(url.pathname==="/.well-known/oauth-protected-resource"||url.pathname==="/.well-known/oauth-protected-resource/mcp"||url.pathname==="/.well-known/oauth-authorization-server"||url.pathname==="/.well-known/oauth-authorization-server/api/auth"||url.pathname==="/.well-known/openid-configuration"||url.pathname==="/.well-known/openid-configuration/api/auth")return auth.handler(request);
+  if(url.pathname==="/api/auth/sign-up/email"&&request.method==="POST"){
+   const body=await request.json() as Record<string,unknown>;
+   delete body.oauth_query;
+   return auth.handler(new Request(request,{body:JSON.stringify(body)}));
+  }
   if(url.pathname.startsWith("/api/auth/"))return auth.handler(request);
   if(url.pathname==="/sign-in"&&request.method==="GET")return signInPage(url);
   if(url.pathname==="/consent"&&request.method==="GET")return consent(request,auth);

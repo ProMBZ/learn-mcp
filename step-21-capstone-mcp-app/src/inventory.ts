@@ -14,6 +14,11 @@ function positiveInteger(value:number,name:string):number{
  if(!Number.isSafeInteger(value)||value<=0)throw new Error(name+" must be a positive whole number.");
  return value;
 }
+function poNumber(poId:string):string{
+ const value=poId.trim();
+ const suffix=value.split(/[-_]/).pop()||value.slice(-6);
+ return "PO-"+suffix.toUpperCase();
+}
 function partRow(row:DbRow){
  return {partId:businessText(row.part_id),sku:businessText(row.sku),partName:businessText(row.part_name),
   manufacturer:businessText(row.manufacturer),unit:businessText(row.unit),standardCost:number(row.standard_cost),
@@ -28,12 +33,17 @@ function supplierOffer(row:DbRow):SupplierOffer{
 export async function searchParts(tenant:TenantContext,query:string,limit=30){
  const q=query.trim();
  if(q.length<2||q.length>120)throw new Error("Search at least two characters and no more than 120.");
+ const tokens=[...new Set(q.toLowerCase().split(/\s+/).map(token=>token.endsWith("s")&&token.length>3?token.slice(0,-1):token).filter(Boolean))];
  return withTenantDatabase(tenant,async(client)=>{
+  const tokenClauses=tokens.map((_,index)=>{
+   const parameter="$"+(2+index);
+   return "(p.sku ILIKE "+parameter+" OR p.part_name ILIKE "+parameter+" OR COALESCE(p.manufacturer,'') ILIKE "+parameter+")";
+  }).join(" AND ");
+  const limitParameter="$"+(2+tokens.length);
   const result=await client.query(
    "SELECT p.part_id,p.sku,p.part_name,p.manufacturer,p.unit,p.standard_cost,p.reorder_point,p.reorder_quantity "+
-   "FROM parts p WHERE p.org_id=$1 AND p.is_active=true AND (p.sku ILIKE $2 OR p.part_name ILIKE $2 OR COALESCE(p.manufacturer,'') ILIKE $2) "+
-   "ORDER BY CASE WHEN lower(p.sku)=lower($3) THEN 0 WHEN lower(p.sku) LIKE lower($4) THEN 1 ELSE 2 END,p.part_name LIMIT $5",
-   [tenant.orgId,"%"+q+"%",q,q+"%",Math.max(1,Math.min(50,limit))]
+   "FROM parts p WHERE p.org_id=$1 AND p.is_active=true AND "+tokenClauses+" ORDER BY p.part_name LIMIT "+limitParameter,
+   [tenant.orgId,...tokens.map(token=>"%"+token+"%"),Math.max(1,Math.min(50,limit))]
   );
   return result.rows.map(row=>partRow(row as DbRow));
  });
@@ -193,43 +203,46 @@ export async function getPurchaseOrder(tenant:TenantContext,poId:string){
  return withTenantDatabase(tenant,async(client)=>{
   const header=await client.query(
    "SELECT po.po_id,po.status,po.supplier_id,s.supplier_name,po.created_by,po.approved_by,po.approved_at,po.notes,po.currency,po.total,po.created_at,po.updated_at "+
-   "FROM purchase_orders po JOIN suppliers s ON s.org_id=po.org_id AND s.supplier_id=po.supplier_id WHERE po.org_id=$1 AND po.po_id=$2",
+   "FROM purchase_orders po JOIN suppliers s ON s.org_id=po.org_id AND s.supplier_id=po.supplier_id WHERE po.org_id=$1 AND (po.po_id=$2 OR upper('PO-'||regexp_replace(po.po_id,'^.*[-_]',''))=upper($2))",
    [tenant.orgId,poId]
   );
   if(!header.rowCount)throw new Error("Purchase order not found in this shop.");
+  const resolvedId=businessText(header.rows[0].po_id);
   const lines=await client.query(
    "SELECT l.line_number,l.part_id,p.sku,p.part_name,l.quantity_ordered,l.quantity_received,l.unit_price,l.currency "+
    "FROM purchase_order_lines l JOIN parts p ON p.org_id=l.org_id AND p.part_id=l.part_id WHERE l.org_id=$1 AND l.po_id=$2 ORDER BY l.line_number",
-   [tenant.orgId,poId]
+   [tenant.orgId,resolvedId]
   );
-  return {...header.rows[0],lines:lines.rows};
+  return {...header.rows[0],po_number:poNumber(resolvedId),lines:lines.rows};
  });
 }
 export async function approvePurchaseOrder(tenant:TenantContext,poId:string){
  return withTenantDatabase(tenant,async(client)=>{
-  const order=await client.query("SELECT status FROM purchase_orders WHERE org_id=$1 AND po_id=$2 FOR UPDATE",[tenant.orgId,poId]);
+  const order=await client.query("SELECT po_id,status FROM purchase_orders WHERE org_id=$1 AND (po_id=$2 OR upper('PO-'||regexp_replace(po_id,'^.*[-_]',''))=upper($2)) FOR UPDATE",[tenant.orgId,poId]);
   if(!order.rowCount)throw new Error("Purchase order not found in this shop.");
+  const resolvedId=businessText(order.rows[0].po_id);
   if(order.rows[0].status!=="draft")throw new Error("Only a draft purchase order can be approved.");
-  const lines=await client.query("SELECT part_id,quantity_ordered FROM purchase_order_lines WHERE org_id=$1 AND po_id=$2 ORDER BY line_number",[tenant.orgId,poId]);
+  const lines=await client.query("SELECT part_id,quantity_ordered FROM purchase_order_lines WHERE org_id=$1 AND po_id=$2 ORDER BY line_number",[tenant.orgId,resolvedId]);
   if(!lines.rowCount)throw new Error("This purchase order has no lines.");
-  await client.query("UPDATE purchase_orders SET status='approved',approved_by=$3,approved_at=now(),updated_at=now() WHERE org_id=$1 AND po_id=$2",[tenant.orgId,poId,tenant.userId]);
+  await client.query("UPDATE purchase_orders SET status='approved',approved_by=$3,approved_at=now(),updated_at=now() WHERE org_id=$1 AND po_id=$2",[tenant.orgId,resolvedId,tenant.userId]);
   await client.query("INSERT INTO purchase_order_approvals(org_id,approval_id,po_id,approved_by) VALUES($1,$2,$3,$4)",
-   [tenant.orgId,crypto.randomUUID(),poId,tenant.userId]);
+   [tenant.orgId,crypto.randomUUID(),resolvedId,tenant.userId]);
   for(const line of lines.rows){
    await client.query("INSERT INTO stock_balances(org_id,part_id,on_hand,reserved,incoming) VALUES($1,$2,0,0,$3) "+
     "ON CONFLICT(org_id,part_id) DO UPDATE SET incoming=stock_balances.incoming+EXCLUDED.incoming,updated_at=now()",
     [tenant.orgId,line.part_id,line.quantity_ordered]);
   }
-  return {poId,status:"approved",approvedBy:tenant.userId,incomingLines:lines.rowCount};
+  return {poId:resolvedId,poNumber:poNumber(resolvedId),status:"approved",approvedBy:tenant.userId,incomingLines:lines.rowCount};
  });
 }
 export async function receivePurchaseOrder(tenant:TenantContext,input:{poId:string;lines:Array<{partId:string;quantity:number}>}){
  if(!input.lines.length||input.lines.length>50)throw new Error("Provide between 1 and 50 receipt lines.");
  return withTenantDatabase(tenant,async(client)=>{
-  const order=await client.query("SELECT status FROM purchase_orders WHERE org_id=$1 AND po_id=$2 FOR UPDATE",[tenant.orgId,input.poId]);
+  const order=await client.query("SELECT po_id,status FROM purchase_orders WHERE org_id=$1 AND (po_id=$2 OR upper('PO-'||regexp_replace(po_id,'^.*[-_]',''))=upper($2)) FOR UPDATE",[tenant.orgId,input.poId]);
   if(!order.rowCount)throw new Error("Purchase order not found in this shop.");
+  const resolvedId=businessText(order.rows[0].po_id);
   if(!["approved","partially_received"].includes(businessText(order.rows[0].status)))throw new Error("Only an approved, not-yet-complete order can be received.");
-  const lines=await client.query("SELECT part_id,quantity_ordered,quantity_received FROM purchase_order_lines WHERE org_id=$1 AND po_id=$2 FOR UPDATE",[tenant.orgId,input.poId]);
+  const lines=await client.query("SELECT part_id,quantity_ordered,quantity_received FROM purchase_order_lines WHERE org_id=$1 AND po_id=$2 FOR UPDATE",[tenant.orgId,resolvedId]);
   const lineByPart=new Map(lines.rows.map(row=>[businessText(row.part_id),row as DbRow]));
   const seen=new Set<string>();
   for(const receipt of input.lines){
@@ -245,14 +258,14 @@ export async function receivePurchaseOrder(tenant:TenantContext,input:{poId:stri
    await client.query("UPDATE stock_balances SET on_hand=on_hand+$3,incoming=incoming-$3,updated_at=now() WHERE org_id=$1 AND part_id=$2",
     [tenant.orgId,receipt.partId,receipt.quantity]);
    await client.query("UPDATE purchase_order_lines SET quantity_received=quantity_received+$4 WHERE org_id=$1 AND po_id=$2 AND part_id=$3",
-    [tenant.orgId,input.poId,receipt.partId,receipt.quantity]);
+   [tenant.orgId,resolvedId,receipt.partId,receipt.quantity]);
    await client.query("INSERT INTO stock_movements(org_id,movement_id,part_id,movement_type,quantity_delta,reason,created_by,source_po_id) VALUES($1,$2,$3,'po_receipt',$4,$5,$6,$7)",
-    [tenant.orgId,crypto.randomUUID(),receipt.partId,receipt.quantity,"Received against purchase order "+input.poId,tenant.userId,input.poId]);
+    [tenant.orgId,crypto.randomUUID(),receipt.partId,receipt.quantity,"Received against purchase order "+resolvedId,tenant.userId,resolvedId]);
   }
-  const after=await client.query("SELECT bool_and(quantity_received=quantity_ordered) AS complete FROM purchase_order_lines WHERE org_id=$1 AND po_id=$2",[tenant.orgId,input.poId]);
+  const after=await client.query("SELECT bool_and(quantity_received=quantity_ordered) AS complete FROM purchase_order_lines WHERE org_id=$1 AND po_id=$2",[tenant.orgId,resolvedId]);
   const status=after.rows[0]?.complete===true?"received":"partially_received";
-  await client.query("UPDATE purchase_orders SET status=$3,updated_at=now() WHERE org_id=$1 AND po_id=$2",[tenant.orgId,input.poId,status]);
-  return {poId:input.poId,status,receivedLines:input.lines.length};
+  await client.query("UPDATE purchase_orders SET status=$3,updated_at=now() WHERE org_id=$1 AND po_id=$2",[tenant.orgId,resolvedId,status]);
+  return {poId:resolvedId,poNumber:poNumber(resolvedId),status,receivedLines:input.lines.length};
  });
 }
 export async function getInventorySummary(tenant:TenantContext){
@@ -338,7 +351,7 @@ export async function updateShopPurchasingTerms(tenant:TenantContext,input:{
 export async function listPurchaseOrders(tenant:TenantContext,input:{status?:string;limit?:number}={}){
  return withTenantDatabase(tenant,async(client)=>{
   const result=await client.query(
-   "SELECT po.po_id,po.status,po.currency,po.total,po.created_at,po.approved_at,s.supplier_name,(SELECT count(*)::int FROM purchase_order_lines l WHERE l.org_id=po.org_id AND l.po_id=po.po_id) AS line_count "+
+   "SELECT po.po_id,'PO-'||upper(regexp_replace(po.po_id,'^.*[-_]','')) AS po_number,po.status,po.currency,po.total,po.created_at,po.approved_at,s.supplier_name,(SELECT count(*)::int FROM purchase_order_lines l WHERE l.org_id=po.org_id AND l.po_id=po.po_id) AS line_count "+
    "FROM purchase_orders po JOIN suppliers s ON s.org_id=po.org_id AND s.supplier_id=po.supplier_id "+
    "WHERE po.org_id=$1 AND ($2::text IS NULL OR po.status=$2) ORDER BY po.created_at DESC LIMIT $3",
    [tenant.orgId,input.status??null,Math.max(1,Math.min(100,input.limit??30))]

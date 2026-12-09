@@ -54,11 +54,13 @@ INSERT INTO customers (org_id, customer_id, customer_name, email, city)
 SELECT DISTINCT ON (org_id, customer_id)
   org_id, customer_id, customer_name, customer_email, customer_city
 FROM staging.flat_sales
-ORDER BY org_id, customer_id, source_row;
+ORDER BY org_id, customer_id, source_row
+ON CONFLICT DO NOTHING;
 
 INSERT INTO categories (org_id, category_id, category_name)
 SELECT DISTINCT org_id, lower(regexp_replace(category_name, '[^a-zA-Z0-9]+', '-', 'g')), category_name
-FROM staging.flat_sales;
+FROM staging.flat_sales
+ON CONFLICT DO NOTHING;
 
 INSERT INTO products (org_id, product_id, product_name, category_id, catalog_price)
 SELECT DISTINCT ON (s.org_id, s.product_id)
@@ -68,13 +70,15 @@ SELECT DISTINCT ON (s.org_id, s.product_id)
   lower(regexp_replace(s.category_name, '[^a-zA-Z0-9]+', '-', 'g')),
   s.catalog_price
 FROM staging.flat_sales s
-ORDER BY s.org_id, s.product_id, s.source_row;
+ORDER BY s.org_id, s.product_id, s.source_row
+ON CONFLICT DO NOTHING;
 
 INSERT INTO orders (org_id, order_id, customer_id, order_date, status)
 SELECT DISTINCT ON (org_id, order_id)
   org_id, order_id, customer_id, order_date, status
 FROM staging.flat_sales
-ORDER BY org_id, order_id, source_row;
+ORDER BY org_id, order_id, source_row
+ON CONFLICT DO NOTHING;
 
 INSERT INTO order_items (org_id, order_id, line_no, product_id, quantity, unit_price)
 SELECT
@@ -84,4 +88,5 @@ SELECT
   product_id,
   quantity,
   unit_price
-FROM staging.flat_sales;
+FROM staging.flat_sales
+ON CONFLICT DO NOTHING;

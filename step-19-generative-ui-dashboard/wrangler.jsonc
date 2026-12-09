@@ -4,34 +4,39 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-05",
   "workers_dev": true,
+  "account_id": "e41f80f98b942b443031262e74275848",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
   "vars": {
-    "AUTH_BASE_URL": "https://learn-mcp-step-19.workers.dev",
-    "MCP_RESOURCE": "https://learn-mcp-step-19.workers.dev/mcp",
-    "PUBLIC_BASE_URL": "https://learn-mcp-step-19.workers.dev",
+    "AUTH_BASE_URL": "https://learn-mcp-step-19.muhammad-developer.workers.dev",
+    "MCP_RESOURCE": "https://learn-mcp-step-19.muhammad-developer.workers.dev/mcp",
+    "PUBLIC_BASE_URL": "https://learn-mcp-step-19.muhammad-developer.workers.dev",
     "EMBEDDING_MODE": "workers-ai"
   },
   "d1_databases": [
     {
       "binding": "AUTH_DB",
       "database_name": "gearstock-auth-step-19",
-      "database_id": "REPLACE_WITH_STEP_19_DEV_D1_DATABASE_ID",
+      "database_id": "2591c2db-6d3b-41a2-8297-fdf1aad774e4",
       "migrations_dir": "migrations"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "SETTINGS",
-      "id": "REPLACE_WITH_STEP_19_DEV_SETTINGS_KV_ID"
+      "id": "62f95fc9c3034f52ba12fd102c3b7adb"
     }
   ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE_SHARED",
-      "id": "REPLACE_WITH_STEP_19_DEV_SHARED_HYPERDRIVE_ID"
+        "id": "REPLACE_WITH_STEP_19_DEV_SHARED_HYPERDRIVE_ID"
     },
     {
       "binding": "HYPERDRIVE_ENTERPRISE",
-      "id": "REPLACE_WITH_STEP_19_DEV_ENTERPRISE_HYPERDRIVE_ID"
+        "id": "REPLACE_WITH_STEP_19_DEV_ENTERPRISE_HYPERDRIVE_ID"
     }
   ],
   "ai": {
@@ -132,23 +137,23 @@
     "staging": {
       "workers_dev": true,
       "vars": {
-        "AUTH_BASE_URL": "https://learn-mcp-step-19-staging.workers.dev",
-        "MCP_RESOURCE": "https://learn-mcp-step-19-staging.workers.dev/mcp",
-        "PUBLIC_BASE_URL": "https://learn-mcp-step-19-staging.workers.dev",
+        "AUTH_BASE_URL": "https://learn-mcp-step-19-staging.muhammad-developer.workers.dev",
+        "MCP_RESOURCE": "https://learn-mcp-step-19-staging.muhammad-developer.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://learn-mcp-step-19-staging.muhammad-developer.workers.dev",
         "EMBEDDING_MODE": "workers-ai"
       },
       "d1_databases": [
         {
           "binding": "AUTH_DB",
           "database_name": "gearstock-auth-step-19-staging",
-          "database_id": "REPLACE_WITH_STEP_19_STAGING_D1_DATABASE_ID",
+          "database_id": "d834dd12-9bf5-49a9-b290-96fe6706fb01",
           "migrations_dir": "migrations"
         }
       ],
       "kv_namespaces": [
         {
           "binding": "SETTINGS",
-          "id": "REPLACE_WITH_STEP_19_STAGING_SETTINGS_KV_ID"
+          "id": "6bfbe4aa9bd34165861e69a60564be58"
         }
       ],
       "hyperdrive": [
@@ -259,33 +264,33 @@
     "production": {
       "workers_dev": true,
       "vars": {
-        "AUTH_BASE_URL": "https://learn-mcp-step-19-production.workers.dev",
-        "MCP_RESOURCE": "https://learn-mcp-step-19-production.workers.dev/mcp",
-        "PUBLIC_BASE_URL": "https://learn-mcp-step-19-production.workers.dev",
+        "AUTH_BASE_URL": "https://learn-mcp-step-19-production.muhammad-developer.workers.dev",
+        "MCP_RESOURCE": "https://learn-mcp-step-19-production.muhammad-developer.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://learn-mcp-step-19-production.muhammad-developer.workers.dev",
         "EMBEDDING_MODE": "workers-ai"
       },
       "d1_databases": [
         {
           "binding": "AUTH_DB",
           "database_name": "gearstock-auth-step-19-production",
-          "database_id": "REPLACE_WITH_STEP_19_PRODUCTION_D1_DATABASE_ID",
+          "database_id": "383d2a9b-f0c0-4646-b190-9f459c3d7c15",
           "migrations_dir": "migrations"
         }
       ],
       "kv_namespaces": [
         {
           "binding": "SETTINGS",
-          "id": "REPLACE_WITH_STEP_19_PRODUCTION_SETTINGS_KV_ID"
+          "id": "7d4ad508d91d41da9c30fda8f78e5f7a"
         }
       ],
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE_SHARED",
-          "id": "REPLACE_WITH_STEP_19_PRODUCTION_SHARED_HYPERDRIVE_ID"
+          "id": "39eddf900ec947ccab1e70ff66f279a1"
         },
         {
           "binding": "HYPERDRIVE_ENTERPRISE",
-          "id": "REPLACE_WITH_STEP_19_PRODUCTION_ENTERPRISE_HYPERDRIVE_ID"
+          "id": "488090f85fcf4a0e9c11c58956782267"
         }
       ],
       "ai": {

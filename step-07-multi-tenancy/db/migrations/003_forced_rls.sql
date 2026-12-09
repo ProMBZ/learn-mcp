@@ -17,7 +17,5 @@ CREATE INDEX IF NOT EXISTS idx_orders_org_date_order ON public.orders(org_id,ord
 CREATE INDEX IF NOT EXISTS idx_items_org_order ON public.order_items(org_id,order_id);
 -- Create gearstock_app separately in Neon first. It must not own these tables or have BYPASSRLS.
 GRANT USAGE ON SCHEMA public,staging TO gearstock_app;
-GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO gearstock_app;
-GRANT SELECT ON ALL TABLES IN SCHEMA staging TO gearstock_app;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT,INSERT,UPDATE,DELETE ON TABLES TO gearstock_app;
-ALTER DEFAULT PRIVILEGES IN SCHEMA staging GRANT SELECT ON TABLES TO gearstock_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.customers,public.categories,public.products,public.orders,public.order_items TO gearstock_app;
+GRANT SELECT ON staging.flat_sales TO gearstock_app;

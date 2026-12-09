@@ -61,7 +61,15 @@ async function handleMcp(request:Request,env:Env,ctx:ExecutionContext,auth:Retur
   requiredScopes:["mcp:read"],
   challengeScopes:["openid","profile","mcp:read"]
  });
- return handler(request);
+  try{
+   return await handler(request);
+  }catch(error){
+   console.log("Step 21 MCP request failed",{
+    errorType:error instanceof Error?error.name:"unknown",
+    errorMessage:error instanceof Error?error.message:"unknown error"
+   });
+   return Response.json({error:"The GearStock MCP request failed before a tool result was produced."},{status:500});
+  }
 }
 export default {
  async fetch(request:Request,env:Env,ctx:ExecutionContext):Promise<Response>{
@@ -70,6 +78,17 @@ export default {
   if(url.pathname==="/billing/success"&&request.method==="GET")return billingReturnPage("success");
   if(url.pathname==="/billing/cancel"&&request.method==="GET")return billingReturnPage("cancel");
   const auth=createAuth(env);
+  if(url.pathname==="/.well-known/oauth-protected-resource"||
+     url.pathname==="/.well-known/oauth-protected-resource/mcp"||
+     url.pathname==="/.well-known/oauth-authorization-server"||
+     url.pathname==="/.well-known/oauth-authorization-server/api/auth"||
+     url.pathname==="/.well-known/openid-configuration"||
+     url.pathname==="/.well-known/openid-configuration/api/auth")return auth.handler(request);
+  if(url.pathname==="/api/auth/sign-up/email"&&request.method==="POST"){
+   const body=await request.json() as Record<string,unknown>;
+   delete body.oauth_query;
+   return auth.handler(new Request(request,{body:JSON.stringify(body)}));
+  }
   if(url.pathname.startsWith("/api/auth/"))return auth.handler(request);
   if(url.pathname==="/sign-in"&&request.method==="GET")return signInPage(url);
   if(url.pathname==="/consent"&&request.method==="GET")return consent(request,auth);
@@ -77,8 +96,11 @@ export default {
   if(url.pathname==="/"&&request.method==="GET")return Response.json({
    service:"GearStock inventory and purchasing MCP",status:"ok",step:21,mcpEndpoint:"/mcp"
   });
-  if(url.pathname==="/mcp"&&request.method==="POST")return handleMcp(request,env,ctx,auth);
-  if(url.pathname==="/mcp")return new Response("MCP endpoint accepts POST only.",{status:405});
+  // Let Streamable HTTP probes receive the OAuth challenge instead of a
+  // generic 405. Authenticated clients still use POST for tool calls; GET is
+  // handled by the same MCP/auth layer for clients that probe the endpoint.
+  if(url.pathname==="/mcp"&&(request.method==="POST"||request.method==="GET"))return handleMcp(request,env,ctx,auth);
+  if(url.pathname==="/mcp")return new Response("MCP endpoint supports GET and POST only.",{status:405,headers:{Allow:"GET, POST"}});
   return new Response("Not found.",{status:404});
  }
 } satisfies ExportedHandler<Env>;

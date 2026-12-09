@@ -2,7 +2,7 @@ import {spawnSync} from "node:child_process";
 import {mkdir,readFile,writeFile} from "node:fs/promises";
 import {resolve} from "node:path";
 const root=process.cwd();const vite=resolve(root,"node_modules","vite","bin","vite.js");
-const widgets=["parts","reorder","purchase-order","dashboard"];
+const widgets=["parts","reorder","purchase-order","purchase-orders","dashboard"];
 for(const widget of widgets){
  const result=spawnSync(process.execPath,[vite,"build","--config",resolve(root,"app","vite.config.ts")],{cwd:root,stdio:"inherit",env:{...process.env,INPUT:widget+".html"}});
  if(result.error)throw result.error;
@@ -16,8 +16,9 @@ const source=[
  "export const PARTS_WIDGET_HTML = "+JSON.stringify(output.parts)+";",
  "export const REORDER_WIDGET_HTML = "+JSON.stringify(output.reorder)+";",
  "export const PURCHASE_ORDER_WIDGET_HTML = "+JSON.stringify(output["purchase-order"])+";",
+ "export const PURCHASE_ORDERS_WIDGET_HTML = "+JSON.stringify(output["purchase-orders"])+";",
  "export const INVENTORY_DASHBOARD_WIDGET_HTML = "+JSON.stringify(output.dashboard)+";",
  ""
 ].join("\n");
 await writeFile(resolve(root,"src","generated","widgets.ts"),source,"utf8");
-console.log("Embedded four self-contained GearStock MCP App documents.");
+console.log("Embedded five self-contained GearStock MCP App documents.");

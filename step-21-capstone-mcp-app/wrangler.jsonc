@@ -1,29 +1,34 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "gearstock-inventory-step-21",
+  "name": "learn-mcp-step-21",
+  "account_id": "e41f80f98b942b443031262e74275848",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-05",
+  "compatibility_date": "2026-12-09",
   "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
   "vars": {
-    "AUTH_BASE_URL": "https://gearstock-inventory-step-21.workers.dev",
-    "MCP_RESOURCE": "https://gearstock-inventory-step-21.workers.dev/mcp",
-    "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21.workers.dev",
-    "STRIPE_PRICE_PRO": "REPLACE_WITH_STRIPE_TEST_PRICE_PRO",
-    "STRIPE_PRICE_TEAM": "REPLACE_WITH_STRIPE_TEST_PRICE_TEAM",
+    "AUTH_BASE_URL": "https://learn-mcp-step-21.muhammad-developer.workers.dev",
+    "MCP_RESOURCE": "https://learn-mcp-step-21.muhammad-developer.workers.dev/mcp",
+    "PUBLIC_BASE_URL": "https://learn-mcp-step-21.muhammad-developer.workers.dev",
+    "STRIPE_PRICE_PRO": "price_1UjavQLEWkY1iBFXBq6scuwt",
+    "STRIPE_PRICE_TEAM": "price_1Ujay7LEWkY1iBFXivfBmZbf",
     "DISTRIBUTION_MODE": "private"
   },
   "d1_databases": [
     {
       "binding": "AUTH_DB",
       "database_name": "gearstock-auth-step-21",
-      "database_id": "REPLACE_WITH_STEP_21_DEV_D1_DATABASE_ID",
+      "database_id": "098433f7-6a77-4c96-a3c8-a410c211d878",
       "migrations_dir": "migrations"
     }
   ],
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE_SHARED",
-      "id": "REPLACE_WITH_STEP_21_DEV_SHARED_HYPERDRIVE_ID"
+      "id": "f9360d3e1b334afab07871fadffe5aa0"
     }
   ],
   "observability": {
@@ -35,30 +40,30 @@
   },
   "env": {
     "staging": {
-      "name": "gearstock-inventory-step-21-staging",
+      "name": "learn-mcp-step-21-staging",
       "main": "src/index.ts",
-      "compatibility_date": "2026-12-05",
+      "compatibility_date": "2026-12-09",
       "workers_dev": true,
       "vars": {
-        "AUTH_BASE_URL": "https://gearstock-inventory-step-21-staging.workers.dev",
-        "MCP_RESOURCE": "https://gearstock-inventory-step-21-staging.workers.dev/mcp",
-        "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21-staging.workers.dev",
-        "STRIPE_PRICE_PRO": "REPLACE_WITH_STRIPE_TEST_PRICE_PRO",
-        "STRIPE_PRICE_TEAM": "REPLACE_WITH_STRIPE_TEST_PRICE_TEAM",
+        "AUTH_BASE_URL": "https://learn-mcp-step-21-staging.muhammad-developer.workers.dev",
+        "MCP_RESOURCE": "https://learn-mcp-step-21-staging.muhammad-developer.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://learn-mcp-step-21-staging.muhammad-developer.workers.dev",
+        "STRIPE_PRICE_PRO": "price_1UjavQLEWkY1iBFXBq6scuwt",
+        "STRIPE_PRICE_TEAM": "price_1Ujay7LEWkY1iBFXivfBmZbf",
         "DISTRIBUTION_MODE": "private"
       },
       "d1_databases": [
         {
           "binding": "AUTH_DB",
           "database_name": "gearstock-auth-step-21-staging",
-          "database_id": "REPLACE_WITH_STEP_21_STAGING_D1_DATABASE_ID",
+          "database_id": "2c9441bf-d44c-44c4-8dd3-ef1dfa61361f",
           "migrations_dir": "migrations"
         }
       ],
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE_SHARED",
-          "id": "REPLACE_WITH_STEP_21_STAGING_SHARED_HYPERDRIVE_ID"
+          "id": "9a102a9657d04746aa7aec7e6992a42e"
         }
       ],
       "observability": {
@@ -86,30 +91,30 @@
       ]
     },
     "production": {
-      "name": "gearstock-inventory-step-21-production",
+      "name": "learn-mcp-step-21-production",
       "main": "src/index.ts",
-      "compatibility_date": "2026-12-05",
+      "compatibility_date": "2026-12-09",
       "workers_dev": true,
       "vars": {
-        "AUTH_BASE_URL": "https://gearstock-inventory-step-21-production.workers.dev",
-        "MCP_RESOURCE": "https://gearstock-inventory-step-21-production.workers.dev/mcp",
-        "PUBLIC_BASE_URL": "https://gearstock-inventory-step-21-production.workers.dev",
-        "STRIPE_PRICE_PRO": "REPLACE_WITH_STRIPE_TEST_PRICE_PRO",
-        "STRIPE_PRICE_TEAM": "REPLACE_WITH_STRIPE_TEST_PRICE_TEAM",
+        "AUTH_BASE_URL": "https://learn-mcp-step-21-production.muhammad-developer.workers.dev",
+        "MCP_RESOURCE": "https://learn-mcp-step-21-production.muhammad-developer.workers.dev/mcp",
+        "PUBLIC_BASE_URL": "https://learn-mcp-step-21-production.muhammad-developer.workers.dev",
+        "STRIPE_PRICE_PRO": "price_1UjavQLEWkY1iBFXBq6scuwt",
+        "STRIPE_PRICE_TEAM": "price_1Ujay7LEWkY1iBFXivfBmZbf",
         "DISTRIBUTION_MODE": "private"
       },
       "d1_databases": [
         {
           "binding": "AUTH_DB",
           "database_name": "gearstock-auth-step-21-production",
-          "database_id": "REPLACE_WITH_STEP_21_PRODUCTION_D1_DATABASE_ID",
+          "database_id": "b5a5aded-bdc8-45dc-b92b-f0eb356aacc6",
           "migrations_dir": "migrations"
         }
       ],
       "hyperdrive": [
         {
           "binding": "HYPERDRIVE_SHARED",
-          "id": "REPLACE_WITH_STEP_21_PRODUCTION_SHARED_HYPERDRIVE_ID"
+          "id": "a3571437e63440d69d25e2ec2f7d818c"
         }
       ],
       "observability": {
