@@ -42,7 +42,7 @@ jobs:
       NEON_ADMIN_DATABASE_URL_DEV: postgresql://postgres:ci@127.0.0.1:5432/ci
       # CI-only disposable value; never use this outside the local PostgreSQL service.
       GEARSTOCK_APP_PASSWORD_DEV: ci-placeholder-password-0123456789abcdef
-      NEON_APP_DATABASE_URL_DEV: postgresql://ci:ci@127.0.0.1:5432/ci
+      NEON_APP_DATABASE_URL_DEV: postgresql://gearstock_app:ci-placeholder-password-0123456789abcdef@127.0.0.1:5432/ci
       GEARSTOCK_DEMO_ORG_A_ID: gearstock-ci-shop-a
       GEARSTOCK_DEMO_ORG_B_ID: gearstock-ci-shop-b
     steps:
