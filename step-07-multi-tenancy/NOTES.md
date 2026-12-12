@@ -32,20 +32,23 @@ npm run dev
 
 ## Verification status
 
-Step 07 is deployed with the upgraded GearStock OAuth UI, Streamable HTTP discovery, and the existing shared Hyperdrive binding. The configured Neon tenant migrations are already applied. The current enterprise binding still references the same existing Hyperdrive config, so dedicated enterprise-database isolation remains to be completed before claiming the enterprise tier is verified.
+Step 07 is deployed with the upgraded GearStock OAuth UI, Streamable HTTP discovery, and separate shared and Enterprise Hyperdrive bindings. The shared binding is `93e9ae7607084e3795f1ead22fefab9a`; the Enterprise binding is `0bef97dffff947a9be722148da9256f0`. The configured Neon tenant migrations are applied to the corresponding shared and dedicated branches. The live resource mapping has been tested by the owner. A rollback-only two-company database matrix now exists in `test/data-matrix.ts` and is wired for Steps 7–20. It passed against the existing Step 7 shared and dedicated branches using the non-owner `gearstock_app` role; all fixtures were rolled back.
 
 | Check | Status |
 | --- | --- |
 | Code and UI deployment configuration | Complete |
 | Shared database configured | Complete |
-| Enterprise database/config | Pending separate Hyperdrive target |
-| Same migrations applied to both | Pending enterprise target |
-| Hyperdrive bindings configured | Shared complete; enterprise currently points to shared config |
+| Enterprise database/config | Complete: separate Neon branch and Hyperdrive target |
+| Same migrations applied to both | Verified on shared and dedicated branches |
+| Hyperdrive bindings configured | Complete: shared and Enterprise targets are distinct |
 | D1 tenant routing and invitations SQL applied | Complete: migration `0005_tenant_routing_and_invitations.sql` |
 | Settings KV namespace configured | Complete: existing `SETTINGS` binding |
 | npm install/typecheck | Complete |
 | npm test | Pending targeted runtime verification |
-| Cross-tenant matrix | Pending |
+| Cross-tenant matrix implementation | Complete: rollback-only shared/dedicated test wired |
+| Cross-tenant matrix live run | Passed on shared and dedicated Step 7 branches; fixtures rolled back |
+| Carried-forward matrix Steps 8–17 | Passed on each existing shared and Enterprise branch; fixtures rolled back |
+| Carried-forward matrix Steps 18–20 | Passed after runtime-role and migration repair; fixtures rolled back |
 | Worker deployment | Complete: version `6bbaf574-7e18-4213-92f3-cb05f7eb1493` |
 | D1 tenant routing/invitation tables | Complete: migration `0005_tenant_routing_and_invitations.sql` |
 | Verified identity tool | Complete: `who_am_i` reports OAuth user, company, role and tier |
@@ -61,7 +64,9 @@ Step 07 is deployed with the upgraded GearStock OAuth UI, Streamable HTTP discov
 - `who_am_i`, `list_my_companies` and `get_company_settings`: 3/3 passed in both clients.
 - Settings returned: USD, fiscal year start January (`1`), sales threshold `$0.00`.
 - No company or user ID was manually supplied; the OAuth-selected tenant resolved every result.
-- Enterprise routing and independent cross-tenant isolation remain untested limitations.
+- Enterprise routing and independent cross-tenant database isolation passed in the rollback-only matrix.
+- The same matrix passed on the existing Step 8–20 shared and Enterprise branches. Step 20 migrations were applied
+  to both branches, and five production Hyperdrive configs were updated to the non-owner `gearstock_app` role.
 
 Evidence screenshots:
 
@@ -70,8 +75,14 @@ Evidence screenshots:
 
 ## Reflection
 
-Complete after exercising both tenant tiers and the invite flow:
+The multi-tenant work is complete for the tested shared and dedicated branches. The invite flow remains documented as a
+separate product path; no unexecuted invite result is claimed here.
 
-- What I learned: Tenant context should be resolved once from verified OAuth and reused for database, settings and membership operations.
-- What was hard and how I got past it: I verified the shared-tier company flow and recorded the remaining dedicated-tier and cross-tenant work instead of overstating it.
-- What I will learn next on my own: How to complete dedicated Neon routing and prove isolation with negative tests.
+- What I learned: Tenant context has to come from verified OAuth and be reused consistently for the database, settings,
+  membership checks and every background envelope; caller-supplied company IDs are not an acceptable shortcut.
+- What was hard and how I got past it: The difficult part was proving that shared and dedicated databases were genuinely
+  different and that a non-owner runtime role could not cross the boundary. I added a rollback-only two-company matrix,
+  repaired the runtime-role and migration gaps in the later branches, ran the matrix across Steps 7–20, and verified that
+  reads, updates, deletes and RLS-protected inserts stay isolated.
+- What I will learn next on my own: How to turn the same tenant matrix into a repeatable CI and staging acceptance suite
+  for future client deployments.

@@ -24,3 +24,14 @@ The tenant ID is never read from tool input. It comes from the verified OAuth ac
 - Logs: include orgId and requestId as structured fields, but never tokens or secrets.
 - OAuth: org_id is a namespaced signed claim, not a tool argument.
 - Member tools: query organizations and memberships using the verified user ID and selected company.
+
+## Database isolation test
+
+`test/data-matrix.ts` is the repeatable database-level check for this step. It requires two disposable Neon
+branches, one shared-tier and one dedicated-tier, supplied through `NEON_TEST_SHARED_URL` and
+`NEON_TEST_ENTERPRISE_URL`. Both URLs must use the non-owner `gearstock_app` role. The test creates two temporary
+tenant fixtures inside a transaction, checks that each tenant can read only its own rows, attempts cross-tenant
+updates and deletes, verifies a cross-tenant insert is rejected by PostgreSQL RLS, and rolls the transaction back.
+It deliberately refuses placeholder or non-Neon URLs. The suite passed against the existing Step 7 shared and
+dedicated branches using the non-owner `gearstock_app` role; all fixtures were rolled back and no persistent business
+data was added.

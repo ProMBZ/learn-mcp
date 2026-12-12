@@ -68,7 +68,7 @@ Implementation is committed, typechecked, deployed and manually demonstrated in 
 
 ## Deployment note
 
-The Worker is deployed as `learn-mcp-step-08` at the URL above. Both shared and enterprise bindings currently reference the existing Hyperdrive configuration `0c425e52961b40ffb3489fad3fde49ae`; no new Hyperdrive was created.
+The Worker is deployed as `learn-mcp-step-08` at the URL above. Its shared Hyperdrive is `0c425e52961b40ffb3489fad3fde49ae` and its Enterprise Hyperdrive is `ce58a67a0d1e4cfb84782197683a3fd1`; both are separate resources with caching disabled. The live resource mapping was tested by the owner.
 
 ## Reflection
 

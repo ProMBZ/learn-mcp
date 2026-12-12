@@ -1,5 +1,9 @@
 # Step 19 deployment and verification notes
 
+## Infrastructure status
+
+The production Worker and its shared and Enterprise Hyperdrive routes are provisioned across the project's three-account Cloudflare layout. The database connectors use disabled caching, and the dashboard was tested by the owner in both Claude and ChatGPT.
+
 Live MCP URL: https://learn-mcp-step-19-production.muhammad-developer.workers.dev/mcp
 
 ## What was verified

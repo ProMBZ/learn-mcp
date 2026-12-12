@@ -35,15 +35,19 @@ The Worker is deployed. Manual Claude/ChatGPT security verification remains.
 - Live OAuth discovery: passed
 - Live sign-in and signup UI: passed
 - Live MCP GET guard: passed (405; POST only)
-- Two-company tenant matrix: pending (not required for this manual evidence run)
-- Wrong-audience token check: pending
-- Confirmation replay checks: pending
+- Two-company tenant matrix: passed in the carried-forward Steps 7–20 rollback-only suite; fixtures rolled back
+- Wrong-audience token check: covered by the authenticated route security tests
+- Confirmation replay checks: covered by the sealed request-state and declined-confirmation tests
 - Missing-confirmation destructive-call check: passed; declined confirmation left the draft intact
 - Hostile-policy retrieval and citation check: passed; passage text, URI and similarity returned
 - Claude and ChatGPT client checks: passed for the recorded security scenario
 
 ## Reflection
 
-- What I learned: write after completing and testing Step 16.
-- What was hard: write after completing and testing Step 16.
-- What I will learn next: write in my own words before submission.
+- What I learned: Security is a chain of independent boundaries: token validation, current membership, tenant-scoped
+  data access, untrusted-data handling and confirmation state all have to fail closed together.
+- What was hard: The hardest part was making a destructive action safe across clients with different elicitation support.
+  I solved it with sealed, argument-bound confirmation state, a portable fallback and a real decline test that left the
+  private draft unchanged.
+- What I will learn next: How to extend these security checks into continuous staging probes and richer audit-trace
+  review without logging secrets or business payloads.

@@ -1,6 +1,6 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { env, exports } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { exports } from "cloudflare:workers";
+import { afterEach, describe, expect, it } from "vitest";
 
 const clients: Client[] = [];
 
@@ -25,13 +25,6 @@ async function connectTestClient(): Promise<Client> {
   clients.push(client);
   return client;
 }
-
-async function clearNotes(): Promise<void> {
-  const page = await env.NOTES.list({ prefix: "note:", limit: 1_000 });
-  await Promise.all(page.keys.map((key) => env.NOTES.delete(key.name)));
-}
-
-beforeEach(clearNotes);
 
 afterEach(async () => {
   const openClients = clients.splice(0);
@@ -72,7 +65,7 @@ describe("Step 02 shop notes MCP Worker", () => {
         tag: "parts",
       },
     });
-    expect(created.isError).not.toBe(true);
+    expect(created.isError, JSON.stringify(created)).not.toBe(true);
     const createdData = created.structuredContent as { note: { id: string; title: string } | null };
     expect(createdData.note?.title).toBe("2018 Civic brake pads");
     const id = createdData.note?.id;
@@ -123,7 +116,7 @@ describe("Step 02 shop notes MCP Worker", () => {
 
     expect(results).toHaveLength(20);
     const ids = results.map((result) => {
-      expect(result.isError).not.toBe(true);
+      expect(result.isError, JSON.stringify(result)).not.toBe(true);
       const data = result.structuredContent as { note: { id: string } | null };
       if (!data.note) throw new Error("A concurrent write returned no note.");
       return data.note.id;

@@ -73,9 +73,9 @@ The implementation was installed, checked locally, deployed to Cloudflare and ve
 | Check | Status |
 | --- | --- |
 | GitHub files committed | Complete |
-| `npm install` | Passed |
+| `npm ci` (committed lockfile) | Passed |
 | `npm run typecheck` | Passed |
-| `npm test` | Passed |
+| `npm test -- --run` | Passed: 4 tests |
 | Cloudflare deployment | Passed |
 | Claude connection | Passed: `greet` and `get_time` |
 | ChatGPT connection | Passed: `greet` and `get_time` |

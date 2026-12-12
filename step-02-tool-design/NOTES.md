@@ -66,9 +66,9 @@ The implementation was installed, checked locally, deployed to Cloudflare and ve
 | --- | --- |
 | GitHub files committed | Complete |
 | KV namespace created and ID configured | Passed |
-| \`npm install\` | Passed |
+| \`npm ci\` (committed lockfile) | Passed |
 | \`npm run typecheck\` | Passed |
-| \`npm test\` | Passed |
+| \`npm test -- --run\` | Passed: 5 tests; local KV only |
 | Cloudflare deployment | Passed |
 | Claude connection | Passed |
 | ChatGPT connection | Passed |

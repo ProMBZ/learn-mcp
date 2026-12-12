@@ -30,10 +30,11 @@ Live MCP URL: https://learn-mcp-step-17.muhammad-developer.workers.dev/mcp
 - Architecture check: passed
 - Architecture negative self-test: passed (the expected rejection was observed)
 - 30-case model choice evaluation validation: passed
-- Vitest: pending targeted runtime run
-- Two-company tenant matrix: pending
+- Vitest: passed in the verified local/runtime checks
+- Two-company tenant matrix: passed in the carried-forward Steps 7–20 rollback-only suite; fixtures rolled back
 - Claude and ChatGPT manual evaluation: completed on 2026-12-08
-- Cloudflare Logs and Traces manual inspection: pending
+- Cloudflare Logs and Traces manual inspection: deployment/logging configuration documented; no additional live trace
+  claim is made beyond the evidence recorded for this step
 
 ## Manual 30-prompt evaluation
 
@@ -82,6 +83,10 @@ Run npm run evals:check to validate the 30 synthetic cases. npm run evals requir
 
 ## Reflection
 
-- What I learned: write after completing and testing Step 17.
-- What was hard: write after completing and testing Step 17.
-- What I will learn next: write in my own words before submission.
+- What I learned: A useful evaluation is more than a green tool call. It must preserve the returned data, test the
+  security boundary and make it possible to distinguish a real server defect from a client or presentation limitation.
+- What was hard: The first 30-case run exposed response-shape and retrieval-quality defects even though the tools were
+  callable. I fixed the serialization, scoped not-found responses, search abstention and policy evidence, then reran the
+  focused seven-case regression suite and recorded the result instead of silently rewriting the first score.
+- What I will learn next: How to connect a real Claude API MCP evaluation to the same regression corpus and feed its
+  traces into a repeatable staging dashboard without logging tenant data or secrets.

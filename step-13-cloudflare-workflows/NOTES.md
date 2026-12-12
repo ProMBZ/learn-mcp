@@ -9,6 +9,10 @@ Live MCP URL: https://learn-mcp-step-13.muhammad-dev.workers.dev/mcp
 - Deployment: passed
 - Screenshots: `claude.png` and `chatgpt.png`
 
+## Infrastructure status
+
+The Worker, Workflow, shared Neon route and Enterprise Neon route are provisioned across the project's three-account Cloudflare layout. The shared and Enterprise database connectors are separate and use disabled Hyperdrive caching. The owner tested the deployed workflow in both supported clients.
+
 ## Verification
 
 - `start_sales_report`: passed; annual report queued for 2026-01-01 through 2026-12-31.

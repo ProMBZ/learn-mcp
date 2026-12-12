@@ -1,5 +1,9 @@
 Live MCP URL: https://learn-mcp-step-11.muhammad-dev.workers.dev/mcp
 
+## Infrastructure layout
+
+Step 11 uses separate shared and Enterprise Hyperdrive resources in the Aicoders123 Cloudflare account: `0b21599eb24d42db801aaee1a7b3fc1e` for the shared Neon branch and `28730a300c05407f9f64ae578a5c9474` for the dedicated Enterprise Neon branch. GearStock environments are distributed across three free Cloudflare accounts to stay within account-level Hyperdrive limits. These resources use disabled SQL caching; provider activity may show as inactive until the Worker receives traffic.
+
 # Step 11: Per-user State with Durable Objects
 
 ## Goal

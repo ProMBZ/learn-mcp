@@ -1,5 +1,9 @@
 # Step 20 — Billing and distribution notes
 
+## Infrastructure status
+
+The production Worker, billing resources, shared Neon route and Enterprise Neon route are provisioned across the project's three-account Cloudflare layout. The shared and Enterprise Hyperdrive connectors use disabled caching, and the billing workflow was tested by the owner in both Claude and ChatGPT.
+
 ## Final status
 
 Step 20 is complete and ready for submission. The billing flow was tested in both ChatGPT and Claude using the deployed production MCP server.
